@@ -33,7 +33,7 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
-              "outputPath": "dist/invite_form/local"
+              "outputPath": "dist/local"
             },
             "stg": {
               "budgets": [
@@ -55,7 +55,7 @@
                   "with": "src/environments/environment.stg.ts"
                 }
               ],
-              "outputPath": "dist/invite_form/stg",
+              "outputPath": "dist/stg",
               "sourceMap": {
                 "scripts": true,
                 "hidden": true,
@@ -82,7 +82,7 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ],
-              "outputPath": "dist/invite_form/prod"
+              "outputPath": "dist/prod"
             }
           },
           "defaultConfiguration": "prod"

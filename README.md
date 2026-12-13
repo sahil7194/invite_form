@@ -32,9 +32,9 @@ Each environment has its own config file in `src/environments/`. The build swaps
 
 | Mode  | Config file              | Serve                | Build                 | Output                  |
 | ----- | ------------------------ | -------------------- | --------------------- | ----------------------- |
-| local | `environment.ts`         | `npm start`          | `npm run build:local` | `dist/invite_form/local` |
-| stg   | `environment.stg.ts`     | `npm run start:stg`  | `npm run build:stg`   | `dist/invite_form/stg`   |
-| prod  | `environment.prod.ts`    | `npm run start:prod` | `npm run build:prod`  | `dist/invite_form/prod`  |
+| local | `environment.ts`         | `npm start`          | `npm run build:local` | `dist/local` |
+| stg   | `environment.stg.ts`     | `npm run start:stg`  | `npm run build:stg`   | `dist/stg`   |
+| prod  | `environment.prod.ts`    | `npm run start:prod` | `npm run build:prod`  | `dist/prod`  |
 
 `npm run build:all` builds all three one after another. `npm run build` (plain `ng build`) is the prod build. `npm run watch` rebuilds local on every change.
 
