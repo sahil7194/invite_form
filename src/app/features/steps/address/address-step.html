@@ -1,67 +1,135 @@
-<div class="flex flex-col gap-8" [formGroup]="f">
-  <section class="flex flex-col gap-5" aria-labelledby="addr-h">
-    <h2 id="addr-h" class="text-[15px] font-bold text-navy">Current address</h2>
-    <div class="flex flex-col gap-1.5">
-      <label for="current_address" class="text-sm font-semibold text-body">Address <span aria-hidden="true">*</span></label>
-      <textarea z-textarea id="current_address" rows="3" formControlName="current_address" autocomplete="street-address"
-        placeholder="House or flat no., building, street, area" class="min-h-24 bg-white text-[15px]"
-        [attr.aria-invalid]="inv(c.current_address)" aria-describedby="addr-error"></textarea>
-      @if (bad(c.current_address)) {
-        <p id="addr-error" class="text-[13px] text-[#bf2600]">
-          {{ has(c.current_address, 'required') ? 'Enter your current address.' : 'Add a bit more: house number, street and area.' }}
-        </p>
-      }
+<div class="flex flex-col gap-6">
+  @if (max() > 1) {
+    <div class="flex items-start gap-3 rounded-xl border border-[#cce0ff] bg-[#e9f2ff] px-4 py-3">
+      <ng-icon name="lucideInfo" class="mt-0.5 size-[18px] shrink-0 text-primary" />
+      <p class="text-sm text-body">
+        <b class="text-navy">Start with where you live now.</b>
+        @if (min() > 1) { Then add your {{ min() - 1 === 1 ? 'previous address' : 'last ' + (min() - 1) + ' addresses' }}. }
+        @else { You can add up to {{ max() - 1 }} previous {{ max() - 1 === 1 ? 'address' : 'addresses' }}. }
+      </p>
     </div>
-    <div class="grid gap-5 sm:grid-cols-2">
-      <div class="flex flex-col gap-1.5">
-        <label for="state" class="text-sm font-semibold text-body">State <span aria-hidden="true">*</span></label>
-        <select id="state" formControlName="state" [class]="selectClass" [attr.aria-invalid]="inv(c.state)" aria-describedby="state-error">
-          <option value="">Choose a state</option>
-          @for (s of states; track s) { <option [value]="s">{{ s }}</option> }
-        </select>
-        @if (bad(c.state)) { <p id="state-error" class="text-[13px] text-[#bf2600]">Choose your state.</p> }
+  }
+  @if (lookupError()) {
+    <div role="alert" class="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#ffbdad] bg-[#ffebe6] px-4 py-3">
+      <ng-icon name="lucideCircleAlert" class="size-[18px] shrink-0 text-[#bf2600]" />
+      <p class="flex-1 text-sm text-[#bf2600]">We couldn’t load the list of states and districts.</p>
+      <button type="button" z-button zType="outline" class="h-9 bg-white" (click)="loadStates()">Try again</button>
+    </div>
+  }
+
+  @for (g of entries.controls; track g; let i = $index) {
+    @let c = g.controls;
+    @let ds = districts(g);
+    <section class="flex flex-col gap-5 rounded-[16px] border border-border bg-white p-4 sm:p-5" [formGroup]="g"
+      [attr.aria-labelledby]="id(i, 'h')">
+      <div class="flex items-center gap-3">
+        <span class="flex size-9 items-center justify-center rounded-lg bg-[#e3fcef] text-[#006644]">
+          <ng-icon [name]="i === 0 ? 'lucideHouse' : 'lucideMapPin'" class="size-[18px]" />
+        </span>
+        <h2 [id]="id(i, 'h')" class="flex-1 text-[15px] font-bold text-navy">{{ title(i) }}</h2>
+        @if (entries.length > min() && i > 0) {
+          <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+            [attr.aria-label]="'Remove ' + title(i).toLowerCase()" (click)="remove(i)">
+            <ng-icon name="lucideTrash2" class="size-[18px]" />
+          </button>
+        }
       </div>
+
       <div class="flex flex-col gap-1.5">
-        <label for="district" class="text-sm font-semibold text-body">District <span aria-hidden="true">*</span></label>
-        <select id="district" formControlName="district" [class]="selectClass" [attr.aria-invalid]="inv(c.district)"
-          aria-describedby="district-error" [attr.disabled]="districts().length ? null : ''">
-          <option value="">{{ districts().length ? 'Choose a district' : 'Choose a state first' }}</option>
-          @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
-        </select>
-        @if (bad(c.district)) { <p id="district-error" class="text-[13px] text-[#bf2600]">Choose your district.</p> }
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="pincode" class="text-sm font-semibold text-body">Pincode <span aria-hidden="true">*</span></label>
-        <input z-input id="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" formControlName="pincode"
-          class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.pincode)" aria-describedby="pincode-error" />
-        @if (bad(c.pincode)) {
-          <p id="pincode-error" class="text-[13px] text-[#bf2600]">
-            {{ has(c.pincode, 'required') ? 'Enter your pincode.' : 'A pincode has 6 digits.' }}
+        <label [for]="id(i, 'addr')" class="text-sm font-semibold text-body">Address <span aria-hidden="true">*</span></label>
+        <textarea z-textarea [id]="id(i, 'addr')" rows="3" formControlName="current_address" autocomplete="street-address"
+          placeholder="House or flat no., building, street, area" class="min-h-24 bg-white text-[15px]"
+          [attr.aria-invalid]="inv(c.current_address)" [attr.aria-describedby]="id(i, 'addr-error')"></textarea>
+        @if (bad(c.current_address)) {
+          <p [id]="id(i, 'addr-error')" class="text-[13px] text-[#bf2600]">
+            {{ err(c.current_address) ?? (has(c.current_address, 'required') ? 'Enter the address.' : 'Add a bit more: house number, street and area.') }}
           </p>
         }
       </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="duration_of_stay" class="text-sm font-semibold text-body">Living here since <span aria-hidden="true">*</span></label>
-        <input z-input id="duration_of_stay" type="month" [max]="thisMonth" formControlName="duration_of_stay"
-          class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.duration_of_stay)" aria-describedby="stay-error" />
-        @if (bad(c.duration_of_stay)) { <p id="stay-error" class="text-[13px] text-[#bf2600]">Enter the month you moved in.</p> }
-      </div>
-    </div>
-    <div class="flex flex-col gap-1.5">
-      <label for="landmark" class="flex items-baseline justify-between text-sm font-semibold text-body"
-        >Landmark <span class="text-xs font-medium text-muted-foreground">Optional</span></label
-      >
-      <input z-input id="landmark" formControlName="landmark" placeholder="Near…" class="h-11 bg-white text-[15px]" />
-    </div>
-  </section>
 
-  <section class="flex flex-col gap-4 border-t border-border pt-7" aria-labelledby="proof-h">
-    <div class="flex flex-col gap-1">
-      <h2 id="proof-h" class="text-[15px] font-bold text-navy">Address proof <span aria-hidden="true">*</span></h2>
-      <p class="text-sm text-muted-foreground">A utility bill from the last 3 months, a rent agreement, or a bank statement showing this address.</p>
-    </div>
-    <app-file-upload formControlName="proof_file" inputId="proof_file" label="Upload address proof" camera
-      describedBy="proof-error" [invalid]="bad(c.proof_file)" />
-    @if (bad(c.proof_file)) { <p id="proof-error" class="text-[13px] text-[#bf2600]">Add a document that shows this address.</p> }
-  </section>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'state')" class="text-sm font-semibold text-body">State <span aria-hidden="true">*</span></label>
+          <select [id]="id(i, 'state')" formControlName="state_id" [class]="selectClass" [attr.aria-invalid]="inv(c.state_id)"
+            [attr.aria-describedby]="id(i, 'state-error')">
+            <option [ngValue]="null">{{ states().length ? 'Choose a state' : 'Loading…' }}</option>
+            @for (s of states(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+          </select>
+          @if (bad(c.state_id)) {
+            <p [id]="id(i, 'state-error')" class="text-[13px] text-[#bf2600]">{{ err(c.state_id) ?? 'Choose the state.' }}</p>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'district')" class="text-sm font-semibold text-body">District <span aria-hidden="true">*</span></label>
+          <select [id]="id(i, 'district')" formControlName="district_id" [class]="selectClass" [attr.aria-invalid]="inv(c.district_id)"
+            [attr.aria-describedby]="id(i, 'district-error')" [attr.disabled]="ds.length ? null : ''">
+            <option [ngValue]="null">{{ !c.state_id.value ? 'Choose a state first' : ds.length ? 'Choose a district' : 'Loading…' }}</option>
+            @for (d of ds; track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
+          </select>
+          @if (bad(c.district_id)) {
+            <p [id]="id(i, 'district-error')" class="text-[13px] text-[#bf2600]">{{ err(c.district_id) ?? 'Choose the district.' }}</p>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'pin')" class="text-sm font-semibold text-body">PIN code <span aria-hidden="true">*</span></label>
+          <input z-input [id]="id(i, 'pin')" inputmode="numeric" maxlength="6" autocomplete="postal-code" formControlName="pincode"
+            class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.pincode)" [attr.aria-describedby]="id(i, 'pin-error')" />
+          @if (bad(c.pincode)) {
+            <p [id]="id(i, 'pin-error')" class="text-[13px] text-[#bf2600]">
+              {{ err(c.pincode) ?? (has(c.pincode, 'required') ? 'Enter the PIN code.' : 'A PIN code has 6 digits.') }}
+            </p>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'landmark')" class="flex items-baseline justify-between text-sm font-semibold text-body"
+            >Landmark <span class="text-xs font-medium text-muted-foreground">Optional</span></label
+          >
+          <input z-input [id]="id(i, 'landmark')" formControlName="landmark" placeholder="Near…" class="h-11 bg-white text-[15px]" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'from')" class="text-sm font-semibold text-body">Moved in <span aria-hidden="true">*</span></label>
+          <input z-input [id]="id(i, 'from')" type="month" [max]="thisMonth" formControlName="residing_from"
+            class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.residing_from)" [attr.aria-describedby]="id(i, 'from-error')" />
+          @if (bad(c.residing_from)) {
+            <p [id]="id(i, 'from-error')" class="text-[13px] text-[#bf2600]">{{ err(c.residing_from) ?? 'Enter the month you moved in.' }}</p>
+          }
+        </div>
+        @if (i > 0) {
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'to')" class="text-sm font-semibold text-body">Moved out <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'to')" type="month" [max]="thisMonth" formControlName="residing_to"
+              class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.residing_to)" [attr.aria-describedby]="id(i, 'to-error')" />
+            @if (bad(c.residing_to)) {
+              <p [id]="id(i, 'to-error')" class="text-[13px] text-[#bf2600]">
+                {{ err(c.residing_to) ?? (has(c.residing_to, 'beforeFrom') ? 'You can’t move out before you moved in.' : 'Enter the month you moved out.') }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-3 border-t border-border pt-5">
+        <div class="flex flex-col gap-1">
+          <h3 class="flex items-baseline justify-between text-sm font-bold text-navy">
+            <span>Address proof @if (proofRequired()) { <span aria-hidden="true">*</span> }</span>
+            @if (!proofRequired()) { <span class="text-xs font-medium text-muted-foreground">Optional</span> }
+          </h3>
+          <p class="text-sm text-muted-foreground">A utility bill from the last 3 months, a rent agreement, or a bank statement showing this address.</p>
+        </div>
+        <app-file-upload formControlName="proof_file" [inputId]="id(i, 'proof')" label="Upload address proof" camera
+          [describedBy]="id(i, 'proof-error')" [invalid]="bad(c.proof_file)" />
+        @if (bad(c.proof_file)) {
+          <p [id]="id(i, 'proof-error')" class="text-[13px] text-[#bf2600]">{{ err(c.proof_file) ?? 'Add a document that shows this address.' }}</p>
+        }
+      </div>
+    </section>
+  }
+
+  @if (entries.length < max()) {
+    <button type="button"
+      class="flex h-14 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-[15px] font-semibold text-primary transition-colors hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      (click)="add()">
+      <ng-icon name="lucidePlus" class="size-[18px]" />Add a previous address
+    </button>
+  }
 </div>

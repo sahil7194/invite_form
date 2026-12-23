@@ -80,48 +80,50 @@ export class ReviewStep extends StepBase {
                 { label: 'Nationality', value: v.nationality },
                 { label: 'Mobile', value: `+91 ${v.mobile}` },
                 { label: 'Email', value: v.email },
-                { label: 'Photo', value: v.photo?.name ?? '—' },
+                { label: 'Photo', value: v.photo_file?.name ?? '—' },
               ],
             },
           ],
         };
       }
       case 'address': {
-        const v = fm.address.getRawValue();
-        const line = `${v.current_address}, ${v.district}, ${v.state} ${v.pincode}`;
+        const list = fm.address.controls.entries.getRawValue();
+        const names = this.store.placeNames();
+        const place = (e: (typeof list)[number]) =>
+          [names[`d:${e.district_id}`], names[`s:${e.state_id}`]].filter(Boolean).join(', ');
+        const span = (e: (typeof list)[number]) => `${this.d(e.residing_from)} – ${e.residing_to ? this.d(e.residing_to) : 'now'}`;
         return {
-          summary: `${line} · since ${this.d(v.duration_of_stay)}`,
-          groups: [
-            {
-              rows: [
-                { label: 'Address', value: v.current_address },
-                { label: 'District, state', value: `${v.district}, ${v.state}` },
-                { label: 'Pincode', value: v.pincode },
-                { label: 'Living here since', value: this.d(v.duration_of_stay) },
-                { label: 'Landmark', value: v.landmark || '—' },
-                { label: 'Proof', value: v.proof_file?.name ?? '—' },
-              ],
-            },
-          ],
+          summary: list.map(e => `${place(e)} ${e.pincode}`.trim()).join(' · '),
+          groups: list.map((e, i) => ({
+            title: i === 0 ? 'Current address' : `Previous address ${i}`,
+            rows: [
+              { label: 'Address', value: e.current_address },
+              { label: 'District, state', value: place(e) || '—' },
+              { label: 'PIN code', value: e.pincode },
+              { label: 'Lived here', value: span(e) },
+              { label: 'Landmark', value: e.landmark || '—' },
+              { label: 'Proof', value: e.proof_file?.name ?? '—' },
+            ],
+          })),
         };
       }
       case 'identity': {
-        const v = fm.identity.getRawValue();
-        const num = v.document_type === 'aadhaar' ? `XXXX XXXX ${v.doc_number.replace(/\s/g, '').slice(-4)}` : v.doc_number;
+        const list = fm.identity.controls.entries.getRawValue();
+        const num = (e: (typeof list)[number]) =>
+          e.document_type === 'aadhaar' ? `XXXX XXXX ${e.doc_number.replace(/\s/g, '').slice(-4)}` : e.doc_number;
+        const kind = (e: (typeof list)[number]) => (e.document_type ? ID_LABELS[e.document_type] : 'ID');
         return {
-          summary: `${ID_LABELS[v.document_type]} · ${num} · ${count(v.front_file, v.back_file)} ${count(v.front_file, v.back_file) === 1 ? 'photo' : 'photos'}`,
-          groups: [
-            {
-              rows: [
-                { label: 'ID', value: ID_LABELS[v.document_type] },
-                { label: 'Number', value: num },
-                { label: 'Name on card', value: v.name },
-                { label: 'Date of birth', value: this.d(v.dob) },
-                { label: 'Father’s name', value: v.father_name },
-                { label: 'Photos', value: [v.front_file?.name, v.back_file?.name].filter(Boolean).join(', ') },
-              ],
-            },
-          ],
+          summary: list.map(e => `${kind(e)} · ${num(e)}`).join(' · '),
+          groups: list.map(e => ({
+            title: kind(e),
+            rows: [
+              { label: 'Number', value: num(e) },
+              { label: 'Name on card', value: e.name },
+              { label: 'Date of birth', value: this.d(e.dob) },
+              { label: 'Father’s name', value: e.father_name },
+              { label: 'Photos', value: [e.front_file?.name, e.back_file?.name].filter(Boolean).join(', ') },
+            ],
+          })),
         };
       }
       case 'education': {
@@ -153,7 +155,7 @@ export class ReviewStep extends StepBase {
             rows: [
               { label: 'Designation', value: e.designation },
               { label: 'Type', value: label(EMPLOYMENT_TYPES, e.employment_type) },
-              { label: 'Dates', value: `${this.d(e.joining_date)} – ${e.current ? 'Present' : this.d(e.last_date)}` },
+              { label: 'Dates', value: `${this.d(e.joining_date)} – ${e.is_current ? 'Present' : this.d(e.last_date)}` },
               { label: 'Employee ID', value: e.employee_code || '—' },
               { label: 'HR contact', value: [e.hr_name, e.hr_email, e.hr_number].filter(Boolean).join(' · ') || '—' },
               { label: 'Files', value: files(e.appointment_letter_file, e.resignation_letter_file, e.payslips) },

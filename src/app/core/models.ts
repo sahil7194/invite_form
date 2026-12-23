@@ -1,34 +1,76 @@
-/** The checks a lot can ask for (same keys as the console's VERIFICATION_TYPES). */
-export type CheckKey = 'identity' | 'address' | 'icr' | 'education' | 'employment' | 'reference' | 'pcc' | 'document';
+/** Shapes of the candidate form API: docs/candidate-api-contract.md. */
 
-/** What the invite link opens: who the candidate is and what the company asked for. */
-export interface Invite {
-  token: string;
-  employee: {
-    first_name: string;
-    last_name: string;
-    gender: string;
-    date_of_birth: string; // YYYY-MM-DD
-    email: string;
-    mobile: string;
-    designation: string;
-  };
-  company: { name: string; initials: string };
-  lot: { name: string };
-  checks: CheckKey[];
-  sent_on: string; // ISO date
-  expires_on: string; // ISO date
-  hr_email: string;
+/** Every response uses this envelope. */
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data?: T;
+  /** 409 / 422 only: field path → message. */
+  errors?: Record<string, string>;
 }
 
-export type InviteState = 'ok' | 'expired' | 'submitted';
+/** A failed request, normalised from HttpErrorResponse. */
+export interface ApiError {
+  /** HTTP status; 0 when the server could not be reached. */
+  status: number;
+  message: string;
+  errors: Record<string, string>;
+}
 
-export interface InviteResult {
-  state: InviteState;
-  invite: Invite;
-  /** Set once the candidate has submitted. */
-  reference?: string;
-  submitted_on?: string;
+export interface IdName {
+  id: number;
+  name: string;
+}
+
+export type InviteStatus = 'open' | 'submitted' | 'expired';
+export type StepStatus = 'not_started' | 'draft' | 'complete';
+export type FormStepKey = 'personal' | 'identity' | 'address' | 'education' | 'employment' | 'reference' | 'review';
+
+/** One entry of the config's `steps`. */
+export interface FormStepConfig {
+  key: FormStepKey;
+  check: string | null;
+  min: number;
+  max: number;
+  options?: Record<string, unknown>;
+}
+
+/** GET /api/public/invites/{token} */
+export interface FormConfig {
+  invite: {
+    status: InviteStatus;
+    /** DD-MM-YYYY */
+    sent_on: string;
+    /** DD-MM-YYYY */
+    expires_on: string;
+    /** YYYY-MM-DDTHH:MM:SS */
+    submitted_at: string | null;
+    reference: string | null;
+  };
+  candidate: {
+    first_name: string;
+    last_name: string | null;
+    gender: string | null;
+    /** DD-MM-YYYY */
+    date_of_birth: string | null;
+    email: string;
+    mobile: string | null;
+    designation: string | null;
+  };
+  company: { id: number; name: string; logo_url: string | null };
+  lot: IdName | null;
+  hr_contact: { name: string; email: string } | null;
+  steps: FormStepConfig[];
+  progress: { completed_steps: FormStepKey[]; last_saved_at: string | null };
+  upload_rules: { max_mb: number; types: string[] };
+}
+
+/** A saved step, as GET /steps and PUT /steps/{step} return it. */
+export interface StepOut {
+  step: FormStepKey;
+  status: StepStatus;
+  saved_at: string | null;
+  data: Record<string, unknown> | null;
 }
 
 /** A file the candidate attached: what the uploads endpoint returns. */
@@ -38,3 +80,12 @@ export interface UploadedFile {
   size: number;
   content_type: string;
 }
+
+export interface SubmitResult {
+  reference: string;
+  submitted_at: string;
+  checks: string[];
+}
+
+/** Upload stream: progress while sending, then the stored file. */
+export type UploadEvent = { kind: 'progress'; percent: number } | { kind: 'done'; file: UploadedFile };

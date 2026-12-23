@@ -1,6 +1,6 @@
-import type { CheckKey } from './models';
+import type { FormStepConfig, FormStepKey } from './models';
 
-export type StepKey = 'personal' | 'address' | 'identity' | 'education' | 'employment' | 'reference' | 'review';
+export type StepKey = FormStepKey;
 
 export interface StepMeta {
   key: StepKey;
@@ -16,7 +16,14 @@ export interface StepMeta {
   iconClass: string;
   minutes: number;
   /** The check that adds this step; personal and review are always there. */
-  check?: CheckKey;
+  check?: string;
+}
+
+/** A step as this invite shows it: its look plus the config's counts and options. */
+export interface FormStep extends StepMeta {
+  min: number;
+  max: number;
+  options: Record<string, unknown>;
 }
 
 /** Every step in the order a candidate meets them. */
@@ -46,7 +53,7 @@ export const ALL_STEPS: readonly StepMeta[] = [
     key: 'identity',
     label: 'Identity',
     hint: 'Government ID',
-    subtitle: 'Pick one government ID and add clear photos of it.',
+    subtitle: 'Add the government IDs your company asked for, with clear photos.',
     icon: 'lucideIdCard',
     tileClass: 'bg-accent',
     iconClass: 'text-primary',
@@ -98,7 +105,21 @@ export const ALL_STEPS: readonly StepMeta[] = [
   },
 ];
 
-/** The steps for one invite: personal, the checks it asked for, then review. */
-export function stepsFor(checks: readonly CheckKey[]): StepMeta[] {
-  return ALL_STEPS.filter(s => !s.check || checks.includes(s.check));
+/** The config's steps, in its order, with their look. Steps the form doesn't know are skipped. */
+export function stepsFor(config: readonly FormStepConfig[]): FormStep[] {
+  return config.flatMap(c => {
+    const meta = ALL_STEPS.find(s => s.key === c.key);
+    return meta ? [{ ...meta, min: c.min, max: c.max, options: c.options ?? {} }] : [];
+  });
+}
+
+/** A list option, e.g. identity's `document_types`. */
+export function listOption(step: FormStep | undefined, key: string): string[] {
+  const v = step?.options[key];
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
+
+/** A boolean option, e.g. employment's `allow_fresher`. */
+export function flagOption(step: FormStep | undefined, key: string): boolean {
+  return step?.options[key] === true;
 }

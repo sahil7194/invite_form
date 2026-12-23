@@ -6,6 +6,7 @@ import { NgIcon } from '@ng-icons/core';
 import { filter, map, startWith } from 'rxjs';
 
 import { InviteStore } from '@/core/invite-store';
+import type { ApiError } from '@/core/models';
 import type { StepKey } from '@/core/steps';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { SiteHeader } from '@/shared/ui/site-header';
@@ -70,6 +71,10 @@ export class StepShell {
   });
 
   protected readonly submitError = signal('');
+  /** A Save and continue request is in flight. */
+  protected readonly busy = signal(false);
+  /** The server's message for the step as a whole, e.g. "Add your Aadhaar card." */
+  protected readonly stepError = computed(() => this.store.stepErrors()[this.current()] ?? '');
 
   protected back(): void {
     const i = this.index();
@@ -77,28 +82,57 @@ export class StepShell {
     else this.go(this.steps()[i - 1].key);
   }
 
-  protected next(): void {
+  protected async next(): Promise<void> {
+    if (this.busy() || this.store.submitting()) return;
     const key = this.current();
     const form = this.store.form(key);
+    this.submitError.set('');
     this.store.markAttempted(key);
     form.markAllAsTouched();
     if (form.invalid) {
-      afterNextRender(
-        () => {
-          const first = document.querySelector<HTMLElement>('main [aria-invalid="true"]');
-          first?.focus();
-          first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        },
-        { injector: this.injector },
-      );
+      this.focusFirstError();
       return;
     }
     if (key === 'review') {
       this.submit();
       return;
     }
-    this.store.markComplete(key);
-    this.go(this.steps()[this.index() + 1].key);
+    this.busy.set(true);
+    try {
+      await this.store.saveComplete(key);
+      this.go(this.steps()[this.index() + 1].key);
+    } catch (err) {
+      const e = err as ApiError;
+      if (e.status === 422) this.focusFirstError();
+      else this.handleFatal(e, 'We couldn’t save this step. Check your connection and try again.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private focusFirstError(): void {
+    afterNextRender(
+      () => {
+        const first = document.querySelector<HTMLElement>('main [aria-invalid="true"]') ?? document.querySelector<HTMLElement>('#step-alert');
+        first?.focus();
+        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** 409 submitted and 410 expired mean the form is closed: reload so the guard shows the right page. */
+  private handleFatal(e: ApiError, fallback: string): void {
+    if (e.status === 410) {
+      this.router.navigateByUrl('/link-expired');
+      return;
+    }
+    if (e.status === 409 && !Object.keys(e.errors).some(k => k.startsWith('steps.'))) {
+      this.store.config.set(null);
+      this.router.navigate(this.base());
+      return;
+    }
+    this.submitError.set(e.status === 0 || e.status >= 500 ? fallback : e.message || fallback);
   }
 
   protected saveAndExit(): void {
@@ -112,7 +146,14 @@ export class StepShell {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.router.navigate([...this.base(), 'done']),
-        error: () => this.submitError.set('We couldn’t submit just now. Your answers are saved. Try again in a moment.'),
+        error: (e: ApiError) => {
+          const back = Object.keys(e.errors).filter(k => k.startsWith('steps.'));
+          if (e.status === 409 && back.length) {
+            this.submitError.set('Some steps need another look before you submit. Open the ones without a tick and save them again.');
+            return;
+          }
+          this.handleFatal(e, 'We couldn’t submit just now. Your answers are saved. Try again in a moment.');
+        },
       });
   }
 

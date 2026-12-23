@@ -169,6 +169,12 @@
               </p>
             </div>
           }
+          @if (stepError()) {
+            <div id="step-alert" tabindex="-1" role="alert" class="flex items-start gap-2.5 rounded-xl border border-[#ffbdad] bg-[#ffebe6] px-4 py-3 outline-none">
+              <ng-icon name="lucideCircleAlert" class="mt-0.5 size-[18px] shrink-0 text-[#bf2600]" />
+              <p class="text-sm text-[#bf2600]">{{ stepError() }}</p>
+            </div>
+          }
           @if (submitError()) {
             <div role="alert" class="flex items-start gap-2.5 rounded-xl border border-[#ffbdad] bg-[#ffebe6] px-4 py-3">
               <ng-icon name="lucideCircleAlert" class="mt-0.5 size-[18px] shrink-0 text-[#bf2600]" />
@@ -182,7 +188,11 @@
           class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-surface-subtle px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:static sm:rounded-b-[20px] sm:px-8 sm:py-4"
         >
           <span class="flex w-full items-center justify-center gap-1.5 text-xs text-muted-foreground sm:w-auto sm:justify-start" aria-live="polite">
-            @if (store.lastSaved(); as saved) {
+            @if (store.saveState() === 'saving') {
+              <ng-icon name="lucideLoaderCircle" class="size-4 animate-spin text-primary" />Saving…
+            } @else if (store.saveState() === 'error') {
+              <ng-icon name="lucideCloudOff" class="size-4 text-[#bf2600]" /><span class="text-[#bf2600]">Not saved. We’ll try again when you make a change.</span>
+            } @else if (store.lastSaved(); as saved) {
               <ng-icon name="lucideCloudCheck" class="size-4 text-[#36b37e]" />Saved {{ saved | date: 'h:mm a' }}
             } @else {
               <ng-icon name="lucideCloudCheck" class="size-4 text-[#a5adba]" />Your answers save as you type
@@ -202,7 +212,7 @@
             type="submit"
             z-button
             class="h-12 flex-1 rounded-xl px-5 text-[15px] font-semibold shadow-[0_8px_20px_-8px_rgba(0,101,255,0.6)] hover:bg-primary-hover sm:h-11 sm:flex-none"
-            [zLoading]="store.submitting()"
+            [zLoading]="store.submitting() || busy()"
           >
             @if (isReview()) {
               <ng-icon name="lucideShieldCheck" class="size-[18px]" />Submit for verification

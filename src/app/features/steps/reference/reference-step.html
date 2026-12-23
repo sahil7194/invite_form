@@ -5,7 +5,7 @@
       <div class="flex items-center gap-3">
         <span class="flex size-9 items-center justify-center rounded-full bg-[#fffae6] text-[13px] font-bold text-[#b65c02]">{{ i + 1 }}</span>
         <h2 class="flex-1 text-[15px] font-bold text-navy">Reference {{ i + 1 }}</h2>
-        @if (entries.length > 2) {
+        @if (entries.length > min()) {
           <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
             [attr.aria-label]="'Remove reference ' + (i + 1)" (click)="remove(i)">
             <ng-icon name="lucideTrash2" class="size-[18px]" />
@@ -17,7 +17,7 @@
           <label [for]="id(i, 'name')" class="text-sm font-semibold text-body">Full name <span aria-hidden="true">*</span></label>
           <input z-input [id]="id(i, 'name')" formControlName="reference_name" class="h-11 bg-white text-[15px]"
             [attr.aria-invalid]="inv(c.reference_name)" [attr.aria-describedby]="id(i, 'name-error')" />
-          @if (bad(c.reference_name)) { <p [id]="id(i, 'name-error')" class="text-[13px] text-[#bf2600]">Enter their name.</p> }
+          @if (bad(c.reference_name)) { <p [id]="id(i, 'name-error')" class="text-[13px] text-[#bf2600]">{{ err(c.reference_name) ?? 'Enter their name.' }}</p> }
         </div>
         <div class="flex flex-col gap-1.5">
           <label [for]="id(i, 'rel')" class="text-sm font-semibold text-body">How you know them <span aria-hidden="true">*</span></label>
@@ -26,13 +26,13 @@
             <option value="">Choose</option>
             @for (r of relations; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
           </select>
-          @if (bad(c.association_with_reference)) { <p [id]="id(i, 'rel-error')" class="text-[13px] text-[#bf2600]">Choose how you know them.</p> }
+          @if (bad(c.association_with_reference)) { <p [id]="id(i, 'rel-error')" class="text-[13px] text-[#bf2600]">{{ err(c.association_with_reference) ?? 'Choose how you know them.' }}</p> }
         </div>
         <div class="flex flex-col gap-1.5">
           <label [for]="id(i, 'co')" class="text-sm font-semibold text-body">Their company <span aria-hidden="true">*</span></label>
           <input z-input [id]="id(i, 'co')" formControlName="reference_company_name" class="h-11 bg-white text-[15px]"
             [attr.aria-invalid]="inv(c.reference_company_name)" [attr.aria-describedby]="id(i, 'co-error')" />
-          @if (bad(c.reference_company_name)) { <p [id]="id(i, 'co-error')" class="text-[13px] text-[#bf2600]">Enter where they work.</p> }
+          @if (bad(c.reference_company_name)) { <p [id]="id(i, 'co-error')" class="text-[13px] text-[#bf2600]">{{ err(c.reference_company_name) ?? 'Enter where they work.' }}</p> }
         </div>
         <div class="flex flex-col gap-1.5">
           <label [for]="id(i, 'since')" class="flex items-baseline justify-between text-sm font-semibold text-body"
@@ -47,9 +47,7 @@
               class="h-11 bg-white ps-10 text-[15px]" [attr.aria-invalid]="inv(c.reference_number)" [attr.aria-describedby]="id(i, 'phone-error')" />
           </div>
           @if (bad(c.reference_number)) {
-            <p [id]="id(i, 'phone-error')" class="text-[13px] text-[#bf2600]">
-              {{ has(c.reference_number, 'required') ? 'Enter their mobile number.' : 'Enter a 10-digit Indian mobile number.' }}
-            </p>
+            <p [id]="id(i, 'phone-error')" class="text-[13px] text-[#bf2600]">{{ err(c.reference_number) ?? (has(c.reference_number, 'required') ? 'Enter their mobile number.' : 'Enter a 10-digit Indian mobile number.') }}</p>
           }
         </div>
         <div class="flex flex-col gap-1.5">
@@ -60,15 +58,13 @@
               [attr.aria-invalid]="inv(c.reference_email)" [attr.aria-describedby]="id(i, 'email-error')" />
           </div>
           @if (bad(c.reference_email)) {
-            <p [id]="id(i, 'email-error')" class="text-[13px] text-[#bf2600]">
-              {{ has(c.reference_email, 'required') ? 'Enter their email.' : 'Enter a valid email, like name@company.com.' }}
-            </p>
+            <p [id]="id(i, 'email-error')" class="text-[13px] text-[#bf2600]">{{ err(c.reference_email) ?? (has(c.reference_email, 'required') ? 'Enter their email.' : 'Enter a valid email, like name@company.com.') }}</p>
           }
         </div>
       </div>
     </section>
   }
-  @if (entries.length < 3) {
+  @if (entries.length < max()) {
     <button type="button"
       class="flex h-12 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-sm font-semibold text-primary hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       (click)="add()">

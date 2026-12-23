@@ -1,5 +1,7 @@
 import {
   lucideArrowLeft,
+  lucideRotateCw,
+  lucideCloudOff,
   lucideArrowRight,
   lucideBriefcase,
   lucideBuilding2,
@@ -50,6 +52,8 @@ import {
 /** Every Lucide icon the candidate form uses, registered once in app.config. */
 export const APP_ICONS = {
   lucideArrowLeft,
+  lucideRotateCw,
+  lucideCloudOff,
   lucideArrowRight,
   lucideBriefcase,
   lucideBuilding2,

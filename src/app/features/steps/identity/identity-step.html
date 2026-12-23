@@ -1,98 +1,154 @@
-<div class="flex flex-col gap-8" [formGroup]="f">
-  <fieldset class="flex flex-col gap-3">
-    <legend class="mb-3 text-[15px] font-bold text-navy">Which ID will you use?</legend>
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-      @for (o of options; track o.value) {
-        @let on = selected().value === o.value;
-        <label
-          class="relative flex cursor-pointer flex-col gap-3 rounded-[14px] border p-3.5 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-          [class]="on ? 'border-[1.5px] border-primary bg-accent' : 'border-border bg-white hover:border-[#a5adba]'"
-        >
-          <input type="radio" class="sr-only" formControlName="document_type" [value]="o.value" />
-          <svg viewBox="0 0 96 60" class="h-auto w-full max-w-[96px]" aria-hidden="true">
-            <rect x="1" y="1" width="94" height="58" rx="8" [attr.fill]="o.body" stroke="#dfe1e6" />
-            <rect x="1" y="1" width="94" height="14" rx="8" [attr.fill]="o.band" />
-            <rect x="1" y="9" width="94" height="6" [attr.fill]="o.band" />
-            <rect x="9" y="22" width="22" height="28" rx="4" fill="#ffffff" stroke="#c1c7d0" />
-            <circle cx="20" cy="32" r="5" fill="#c1c7d0" />
-            <path d="M12 46c2-5 14-5 16 0" fill="#c1c7d0" />
-            <rect x="38" y="24" width="46" height="5" rx="2.5" fill="#172b4d" opacity=".75" />
-            <rect x="38" y="34" width="36" height="4" rx="2" fill="#a5adba" />
-            <rect x="38" y="42" width="42" height="4" rx="2" fill="#a5adba" />
-          </svg>
-          <span class="flex flex-col">
-            <span class="text-sm font-bold text-navy">{{ o.label }}</span>
-            <span class="text-xs text-muted-foreground">{{ o.hint }}</span>
-          </span>
-          @if (on) {
-            <span class="absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-primary text-white">
-              <ng-icon name="lucideCheck" class="size-3" />
-            </span>
-          }
-        </label>
+<div class="flex flex-col gap-6">
+  <div class="flex items-start gap-3 rounded-xl border border-[#cce0ff] bg-[#e9f2ff] px-4 py-3">
+    <ng-icon name="lucideInfo" class="mt-0.5 size-[18px] shrink-0 text-primary" />
+    <p class="text-sm text-body">
+      @if (min() === max()) {
+        <b class="text-navy">Add {{ min() }} {{ min() === 1 ? 'ID' : 'different IDs' }}.</b>
+      } @else {
+        <b class="text-navy">Add {{ min() }} to {{ max() }} different IDs.</b>
       }
-    </div>
-  </fieldset>
+      @if (required().length) { Your {{ requiredLabels() }} {{ required().length === 1 ? 'is' : 'are' }} required. }
+    </p>
+  </div>
 
-  <section class="flex flex-col gap-5 border-t border-border pt-7" aria-labelledby="card-h">
-    <h2 id="card-h" class="text-[15px] font-bold text-navy">Details on your {{ selected().label }}</h2>
-    <div class="grid gap-5 sm:grid-cols-2">
-      <div class="flex flex-col gap-1.5">
-        <label for="doc_number" class="text-sm font-semibold text-body">{{ selected().numberLabel }} <span aria-hidden="true">*</span></label>
-        <div class="relative">
-          <ng-icon name="lucideHash" class="pointer-events-none absolute top-3.5 left-3.5 size-4 text-muted-foreground" />
-          <input z-input id="doc_number" formControlName="doc_number" autocomplete="off" spellcheck="false"
-            [attr.inputmode]="selected().value === 'aadhaar' ? 'numeric' : null" [attr.maxlength]="selected().maxlength"
-            [placeholder]="selected().placeholder" class="h-11 bg-white ps-10 text-[15px] tracking-wide" (input)="upper()"
-            [attr.aria-invalid]="inv(c.doc_number)" aria-describedby="doc_number-error" />
-        </div>
-        @if (bad(c.doc_number)) {
-          <p id="doc_number-error" class="text-[13px] text-[#bf2600]">
-            {{ has(c.doc_number, 'required') ? 'Enter your ' + selected().numberLabel + '.' : selected().format }}
-          </p>
+  @for (g of entries.controls; track g; let i = $index) {
+    @let c = g.controls;
+    @let sel = selected(g);
+    <section class="flex flex-col gap-6 rounded-[16px] border border-border bg-white p-4 sm:p-5" [formGroup]="g"
+      [attr.aria-labelledby]="id(i, 'h')">
+      <div class="flex items-center gap-3">
+        <span class="flex size-9 items-center justify-center rounded-lg bg-[#e9f2ff] text-primary">
+          <ng-icon name="lucideIdCard" class="size-[18px]" />
+        </span>
+        <h2 [id]="id(i, 'h')" class="flex-1 text-[15px] font-bold text-navy">
+          <span class="text-muted-foreground">ID {{ i + 1 }} ·</span> {{ title(g, i) }}
+        </h2>
+        @if (entries.length > min()) {
+          <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+            [attr.aria-label]="'Remove ID ' + (i + 1)" (click)="remove(i)">
+            <ng-icon name="lucideTrash2" class="size-[18px]" />
+          </button>
         }
       </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="id_name" class="text-sm font-semibold text-body">Name as printed <span aria-hidden="true">*</span></label>
-        <input z-input id="id_name" formControlName="name" class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.name)"
-          aria-describedby="id_name-error" />
-        @if (bad(c.name)) { <p id="id_name-error" class="text-[13px] text-[#bf2600]">Enter your name as it appears on the card.</p> }
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="id_dob" class="text-sm font-semibold text-body">Date of birth on the card <span aria-hidden="true">*</span></label>
-        <input z-input id="id_dob" type="date" [max]="today" formControlName="dob" class="h-11 bg-white text-[15px]"
-          [attr.aria-invalid]="inv(c.dob)" aria-describedby="id_dob-error" />
-        @if (bad(c.dob)) { <p id="id_dob-error" class="text-[13px] text-[#bf2600]">Enter the date of birth on the card.</p> }
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="id_father" class="text-sm font-semibold text-body">Father’s name on the card <span aria-hidden="true">*</span></label>
-        <input z-input id="id_father" formControlName="father_name" class="h-11 bg-white text-[15px]"
-          [attr.aria-invalid]="inv(c.father_name)" aria-describedby="id_father-error" />
-        @if (bad(c.father_name)) { <p id="id_father-error" class="text-[13px] text-[#bf2600]">Enter your father’s name as printed.</p> }
-      </div>
-    </div>
-  </section>
 
-  <section class="flex flex-col gap-4 border-t border-border pt-7" aria-labelledby="photos-h">
-    <div class="flex flex-col gap-1">
-      <h2 id="photos-h" class="text-[15px] font-bold text-navy">Photos of the card</h2>
-      <p class="text-sm text-muted-foreground">Flat, in good light, all four corners showing.</p>
-    </div>
-    <div class="grid gap-4" [class.md:grid-cols-2]="needsBack()">
-      <div class="flex flex-col gap-1.5">
-        <span class="text-sm font-semibold text-body">Front <span aria-hidden="true">*</span></span>
-        <app-file-upload formControlName="front_file" inputId="front_file" label="Front of the card" camera
-          describedBy="front-error" [invalid]="bad(c.front_file)" />
-        @if (bad(c.front_file)) { <p id="front-error" class="text-[13px] text-[#bf2600]">Add a photo of the front.</p> }
-      </div>
-      @if (needsBack()) {
-        <div class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold text-body">Back <span aria-hidden="true">*</span></span>
-          <app-file-upload formControlName="back_file" inputId="back_file" label="Back of the card" camera
-            describedBy="back-error" [invalid]="bad(c.back_file)" />
-          @if (bad(c.back_file)) { <p id="back-error" class="text-[13px] text-[#bf2600]">Add a photo of the back.</p> }
+      <fieldset class="flex flex-col gap-2" [attr.aria-invalid]="inv(c.document_type)" [attr.aria-describedby]="id(i, 'type-error')">
+        <legend class="mb-2 text-sm font-semibold text-body">Which ID is this? <span aria-hidden="true">*</span></legend>
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+          @for (o of options(); track o.value) {
+            @let on = sel?.value === o.value;
+            @let taken = takenElsewhere(i, o.value);
+            <label
+              class="relative flex flex-col gap-3 rounded-[14px] border p-3.5 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              [class]="on ? 'cursor-pointer border-[1.5px] border-primary bg-accent' : taken ? 'cursor-not-allowed border-border bg-muted opacity-60' : 'cursor-pointer border-border bg-white hover:border-[#a5adba]'"
+            >
+              <input type="radio" class="sr-only" formControlName="document_type" [value]="o.value" [attr.disabled]="taken ? '' : null" />
+              <svg viewBox="0 0 96 60" class="h-auto w-full max-w-[96px]" aria-hidden="true">
+                <rect x="1" y="1" width="94" height="58" rx="8" [attr.fill]="o.body" stroke="#dfe1e6" />
+                <rect x="1" y="1" width="94" height="14" rx="8" [attr.fill]="o.band" />
+                <rect x="1" y="9" width="94" height="6" [attr.fill]="o.band" />
+                <rect x="9" y="22" width="22" height="28" rx="4" fill="#ffffff" stroke="#c1c7d0" />
+                <circle cx="20" cy="32" r="5" fill="#c1c7d0" />
+                <path d="M12 46c2-5 14-5 16 0" fill="#c1c7d0" />
+                <rect x="38" y="24" width="46" height="5" rx="2.5" fill="#172b4d" opacity=".75" />
+                <rect x="38" y="34" width="36" height="4" rx="2" fill="#a5adba" />
+                <rect x="38" y="42" width="42" height="4" rx="2" fill="#a5adba" />
+              </svg>
+              <span class="flex flex-col">
+                <span class="text-sm font-bold text-navy">{{ o.label }}</span>
+                <span class="text-xs text-muted-foreground">{{ taken ? 'Already added' : required().includes(o.value) ? 'Required' : o.hint }}</span>
+              </span>
+              @if (on) {
+                <span class="absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-primary text-white">
+                  <ng-icon name="lucideCheck" class="size-3" />
+                </span>
+              }
+            </label>
+          }
+        </div>
+        @if (bad(c.document_type)) {
+          <p [id]="id(i, 'type-error')" class="text-[13px] text-[#bf2600]">{{ err(c.document_type) ?? 'Choose which ID this is.' }}</p>
+        }
+      </fieldset>
+
+      @if (sel) {
+        <div class="grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'num')" class="text-sm font-semibold text-body">{{ sel.numberLabel }} <span aria-hidden="true">*</span></label>
+            <div class="relative">
+              <ng-icon name="lucideHash" class="pointer-events-none absolute top-3.5 left-3.5 size-4 text-muted-foreground" />
+              <input z-input [id]="id(i, 'num')" formControlName="doc_number" autocomplete="off" spellcheck="false"
+                [attr.inputmode]="sel.value === 'aadhaar' ? 'numeric' : null" [attr.maxlength]="sel.maxlength"
+                [placeholder]="sel.placeholder" class="h-11 bg-white ps-10 text-[15px] tracking-wide" (input)="upper(g)"
+                [attr.aria-invalid]="inv(c.doc_number)" [attr.aria-describedby]="id(i, 'num-error')" />
+            </div>
+            @if (bad(c.doc_number)) {
+              <p [id]="id(i, 'num-error')" class="text-[13px] text-[#bf2600]">
+                {{ err(c.doc_number) ?? (has(c.doc_number, 'required') ? 'Enter your ' + sel.numberLabel + '.' : sel.format) }}
+              </p>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'name')" class="text-sm font-semibold text-body">Name as printed <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'name')" formControlName="name" class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.name)"
+              [attr.aria-describedby]="id(i, 'name-error')" />
+            @if (bad(c.name)) {
+              <p [id]="id(i, 'name-error')" class="text-[13px] text-[#bf2600]">{{ err(c.name) ?? 'Enter your name as it appears on the card.' }}</p>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'dob')" class="text-sm font-semibold text-body">Date of birth on the card <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'dob')" type="date" [max]="today" formControlName="dob" class="h-11 bg-white text-[15px]"
+              [attr.aria-invalid]="inv(c.dob)" [attr.aria-describedby]="id(i, 'dob-error')" />
+            @if (bad(c.dob)) {
+              <p [id]="id(i, 'dob-error')" class="text-[13px] text-[#bf2600]">{{ err(c.dob) ?? 'Enter the date of birth on the card.' }}</p>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'father')" class="text-sm font-semibold text-body">Father’s name on the card <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'father')" formControlName="father_name" class="h-11 bg-white text-[15px]"
+              [attr.aria-invalid]="inv(c.father_name)" [attr.aria-describedby]="id(i, 'father-error')" />
+            @if (bad(c.father_name)) {
+              <p [id]="id(i, 'father-error')" class="text-[13px] text-[#bf2600]">{{ err(c.father_name) ?? 'Enter your father’s name as printed.' }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4 border-t border-border pt-6">
+          <div class="flex flex-col gap-1">
+            <h3 class="text-sm font-bold text-navy">Photos of the card</h3>
+            <p class="text-sm text-muted-foreground">Flat, in good light, all four corners showing.</p>
+          </div>
+          <div class="grid gap-4" [class.md:grid-cols-2]="true">
+            <div class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold text-body">Front <span aria-hidden="true">*</span></span>
+              <app-file-upload formControlName="front_file" [inputId]="id(i, 'front')" label="Front of the card" camera
+                [describedBy]="id(i, 'front-error')" [invalid]="bad(c.front_file)" />
+              @if (bad(c.front_file)) {
+                <p [id]="id(i, 'front-error')" class="text-[13px] text-[#bf2600]">{{ err(c.front_file) ?? 'Add a photo of the front.' }}</p>
+              }
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="flex items-baseline justify-between text-sm font-semibold text-body">
+                <span>Back @if (needsBack(g)) { <span aria-hidden="true">*</span> }</span>
+                @if (!needsBack(g)) { <span class="text-xs font-medium text-muted-foreground">Optional</span> }
+              </span>
+              <app-file-upload formControlName="back_file" [inputId]="id(i, 'back')" label="Back of the card" camera
+                [describedBy]="id(i, 'back-error')" [invalid]="bad(c.back_file)" />
+              @if (bad(c.back_file)) {
+                <p [id]="id(i, 'back-error')" class="text-[13px] text-[#bf2600]">{{ err(c.back_file) ?? 'Add a photo of the back.' }}</p>
+              }
+            </div>
+          </div>
         </div>
       }
-    </div>
-  </section>
+    </section>
+  }
+
+  @if (entries.length < max()) {
+    <button type="button"
+      class="flex h-14 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-[15px] font-semibold text-primary transition-colors hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      (click)="add()">
+      <ng-icon name="lucidePlus" class="size-[18px]" />Add another ID
+    </button>
+  }
 </div>

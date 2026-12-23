@@ -12,7 +12,7 @@
             <ng-icon name="lucideGraduationCap" class="size-[18px]" />
           </span>
           <h2 class="flex-1 text-[15px] font-bold text-navy">{{ i === 0 ? 'Highest qualification' : 'Qualification ' + (i + 1) }}</h2>
-          @if (entries.length > 1) {
+          @if (entries.length > min()) {
             <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
               [attr.aria-label]="'Remove qualification ' + (i + 1)" (click)="remove(i)">
               <ng-icon name="lucideTrash2" class="size-[18px]" />
@@ -26,27 +26,27 @@
             <select [id]="id(i, 'level')" formControlName="course_level" [class]="selectClass" [attr.aria-invalid]="inv(c.course_level)"
               [attr.aria-describedby]="id(i, 'level-error')">
               <option value="">Choose</option>
-              @for (l of levels; track l.value) { <option [value]="l.value">{{ l.label }}</option> }
+              @for (l of levels(); track l.value) { <option [value]="l.value">{{ l.label }}</option> }
             </select>
-            @if (bad(c.course_level)) { <p [id]="id(i, 'level-error')" class="text-[13px] text-[#bf2600]">Choose the level.</p> }
+            @if (bad(c.course_level)) { <p [id]="id(i, 'level-error')" class="text-[13px] text-[#bf2600]">{{ err(c.course_level) ?? 'Choose the level.' }}</p> }
           </div>
           <div class="flex flex-col gap-1.5">
             <label [for]="id(i, 'course')" class="text-sm font-semibold text-body">Course or degree <span aria-hidden="true">*</span></label>
             <input z-input [id]="id(i, 'course')" formControlName="course_name" placeholder="B.E. Computer Engineering"
               class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.course_name)" [attr.aria-describedby]="id(i, 'course-error')" />
-            @if (bad(c.course_name)) { <p [id]="id(i, 'course-error')" class="text-[13px] text-[#bf2600]">Enter the course name.</p> }
+            @if (bad(c.course_name)) { <p [id]="id(i, 'course-error')" class="text-[13px] text-[#bf2600]">{{ err(c.course_name) ?? 'Enter the course name.' }}</p> }
           </div>
           <div class="flex flex-col gap-1.5">
             <label [for]="id(i, 'college')" class="text-sm font-semibold text-body">College or school <span aria-hidden="true">*</span></label>
             <input z-input [id]="id(i, 'college')" formControlName="college_name" class="h-11 bg-white text-[15px]"
               [attr.aria-invalid]="inv(c.college_name)" [attr.aria-describedby]="id(i, 'college-error')" />
-            @if (bad(c.college_name)) { <p [id]="id(i, 'college-error')" class="text-[13px] text-[#bf2600]">Enter where you studied.</p> }
+            @if (bad(c.college_name)) { <p [id]="id(i, 'college-error')" class="text-[13px] text-[#bf2600]">{{ err(c.college_name) ?? 'Enter where you studied.' }}</p> }
           </div>
           <div class="flex flex-col gap-1.5">
             <label [for]="id(i, 'inst')" class="text-sm font-semibold text-body">University or board <span aria-hidden="true">*</span></label>
             <input z-input [id]="id(i, 'inst')" formControlName="institute" placeholder="Savitribai Phule Pune University"
               class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.institute)" [attr.aria-describedby]="id(i, 'inst-error')" />
-            @if (bad(c.institute)) { <p [id]="id(i, 'inst-error')" class="text-[13px] text-[#bf2600]">Enter the university or board.</p> }
+            @if (bad(c.institute)) { <p [id]="id(i, 'inst-error')" class="text-[13px] text-[#bf2600]">{{ err(c.institute) ?? 'Enter the university or board.' }}</p> }
           </div>
           <div class="flex flex-col gap-1.5">
             <label [for]="id(i, 'enroll')" class="flex items-baseline justify-between text-sm font-semibold text-body"
@@ -59,7 +59,7 @@
               <label [for]="id(i, 'year')" class="text-sm font-semibold text-body">Passing year <span aria-hidden="true">*</span></label>
               <input z-input [id]="id(i, 'year')" inputmode="numeric" maxlength="4" placeholder="2018" formControlName="passing_year"
                 class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.passing_year)" [attr.aria-describedby]="id(i, 'year-error')" />
-              @if (bad(c.passing_year)) { <p [id]="id(i, 'year-error')" class="text-[13px] text-[#bf2600]">Enter a year like 2018.</p> }
+              @if (bad(c.passing_year)) { <p [id]="id(i, 'year-error')" class="text-[13px] text-[#bf2600]">{{ err(c.passing_year) ?? 'Enter a year like 2018.' }}</p> }
             </div>
             <div class="flex flex-col gap-1.5">
               <label [for]="id(i, 'cgpa')" class="flex items-baseline justify-between text-sm font-semibold text-body"
@@ -75,7 +75,7 @@
             <span class="text-sm font-semibold text-body">Degree or pass certificate <span aria-hidden="true">*</span></span>
             <app-file-upload formControlName="degree_file" [inputId]="id(i, 'degree')" label="Degree certificate"
               [describedBy]="id(i, 'degree-error')" [invalid]="bad(c.degree_file)" />
-            @if (bad(c.degree_file)) { <p [id]="id(i, 'degree-error')" class="text-[13px] text-[#bf2600]">Add the certificate.</p> }
+            @if (bad(c.degree_file)) { <p [id]="id(i, 'degree-error')" class="text-[13px] text-[#bf2600]">{{ err(c.degree_file) ?? 'Add the certificate.' }}</p> }
           </div>
           <div class="flex flex-col gap-1.5">
             <span class="flex items-baseline justify-between text-sm font-semibold text-body"
@@ -103,15 +103,17 @@
           [attr.aria-label]="'Edit ' + title(g)" (click)="open.set(i)">
           <ng-icon name="lucidePencil" class="size-4" />
         </button>
-        <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+        @if (entries.length > min()) {
+          <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
           [attr.aria-label]="'Remove ' + title(g)" (click)="remove(i)">
           <ng-icon name="lucideTrash2" class="size-4" />
         </button>
+        }
       </div>
     }
   }
 
-  @if (entries.length < 6) {
+  @if (entries.length < max()) {
     <button type="button"
       class="flex h-12 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-sm font-semibold text-primary hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       (click)="add()">

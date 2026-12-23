@@ -1,90 +1,116 @@
-import { Injectable } from '@angular/core';
-import { type Observable, delay, of, throwError } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { type Observable, catchError, filter, map, shareReplay, throwError } from 'rxjs';
 
-import type { Invite, InviteResult, UploadedFile } from './models';
+import { env } from '../../environments/env';
+import type {
+  ApiError,
+  ApiResponse,
+  FormConfig,
+  FormStepKey,
+  IdName,
+  StepOut,
+  SubmitResult,
+  UploadEvent,
+  UploadedFile,
+} from './models';
+
+/** Bumped when the consent wording on the review step changes. */
+export const CONSENT_TEXT_VERSION = '2026-12-v1';
 
 /**
- * Candidate-facing API.
- *
- * MOCK: the backend has no endpoint yet that opens an invite from its token or takes
- * the candidate's answers. This service stands in with the same shapes, so it can be
- * pointed at the real API (GET /api/invites/{token}, POST /api/invites/{token}/submit,
- * POST /api/uploads) without touching the screens.
- *
- * Demo tokens: `demo` (open), `expired`, `submitted`. Anything else is not valid.
+ * Candidate form API: /api/public/invites/{token}/…
+ * The token from the invite link is the only credential; no auth header.
  */
 @Injectable({ providedIn: 'root' })
 export class InviteService {
-  private readonly latency = 450;
+  private readonly http = inject(HttpClient);
+  private readonly lookups = new Map<string, Observable<IdName[]>>();
 
-  load(token: string): Observable<InviteResult> {
-    const submitted = localStorage.getItem(submittedKey(token));
-    if (token === 'demo' && submitted) {
-      const s = JSON.parse(submitted) as { reference: string; submitted_on: string };
-      return of<InviteResult>({ state: 'submitted', invite: demoInvite(token), ...s }).pipe(delay(this.latency));
-    }
-    switch (token) {
-      case 'demo':
-        return of<InviteResult>({ state: 'ok', invite: demoInvite(token) }).pipe(delay(this.latency));
-      case 'expired':
-        return of<InviteResult>({
-          state: 'expired',
-          invite: { ...demoInvite(token), sent_on: '2026-12-09', expires_on: '2026-12-23' },
-        }).pipe(delay(this.latency));
-      case 'submitted':
-        return of<InviteResult>({
-          state: 'submitted',
-          invite: demoInvite(token),
-          reference: 'BGV-2026-00418',
-          submitted_on: new Date().toISOString(),
-        }).pipe(delay(this.latency));
-      default:
-        return throwError(() => ({ status: 404 })).pipe(delay(this.latency));
-    }
+  private url(token: string, path = ''): string {
+    return `${env.apiUrl}/public/invites/${encodeURIComponent(token)}${path}`;
   }
 
-  submit(token: string, _answers: unknown): Observable<{ reference: string; submitted_on: string }> {
-    const result = {
-      reference: `BGV-2026-${String(Math.floor(Math.random() * 90000) + 10000)}`,
-      submitted_on: new Date().toISOString(),
-    };
-    localStorage.setItem(submittedKey(token), JSON.stringify(result));
-    return of(result).pipe(delay(900));
+  load(token: string): Observable<FormConfig> {
+    return this.http.get<ApiResponse<FormConfig>>(this.url(token)).pipe(unwrap());
   }
 
-  /** Stands in for POST /api/uploads: only the file's details are kept. */
-  upload(file: File): Observable<UploadedFile> {
-    const safe = file.name.replace(/[^\w.-]+/g, '-');
-    return of<UploadedFile>({
-      path: `uploads/${Math.random().toString(16).slice(2, 14)}-${safe}`,
-      name: file.name,
-      size: file.size,
-      content_type: file.type,
-    }).pipe(delay(1200));
+  steps(token: string): Observable<StepOut[]> {
+    return this.http.get<ApiResponse<StepOut[]>>(this.url(token, '/steps')).pipe(unwrap());
+  }
+
+  saveStep(token: string, step: FormStepKey, complete: boolean, data: Record<string, unknown>): Observable<StepOut> {
+    return this.http.put<ApiResponse<StepOut>>(this.url(token, `/steps/${step}`), { complete, data }).pipe(unwrap());
+  }
+
+  states(token: string): Observable<IdName[]> {
+    return this.cached(`states`, () => this.http.get<ApiResponse<IdName[]>>(this.url(token, '/lookups/states')));
+  }
+
+  districts(token: string, stateId: number): Observable<IdName[]> {
+    return this.cached(`districts:${stateId}`, () =>
+      this.http.get<ApiResponse<IdName[]>>(this.url(token, '/lookups/districts'), { params: { state_id: stateId } }),
+    );
+  }
+
+  /** Multipart upload with real progress. */
+  upload(token: string, file: File): Observable<UploadEvent> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http
+      .post<ApiResponse<UploadedFile>>(this.url(token, '/uploads'), body, { reportProgress: true, observe: 'events' })
+      .pipe(
+        map((e): UploadEvent | null => {
+          if (e.type === HttpEventType.UploadProgress) {
+            return { kind: 'progress', percent: e.total ? Math.round((e.loaded / e.total) * 100) : 50 };
+          }
+          if (e.type === HttpEventType.Response && e.body?.data) return { kind: 'done', file: e.body.data };
+          return null;
+        }),
+        filter((e): e is UploadEvent => e !== null),
+        catchError(toApiError),
+      );
+  }
+
+  submit(token: string): Observable<SubmitResult> {
+    return this.http
+      .post<ApiResponse<SubmitResult>>(this.url(token, '/submit'), { consent: true, consent_text_version: CONSENT_TEXT_VERSION })
+      .pipe(unwrap());
+  }
+
+  /** Lookups are the same for every invite; fetch each once. A failed fetch is retried next time. */
+  private cached(key: string, fetch: () => Observable<ApiResponse<IdName[]>>): Observable<IdName[]> {
+    let hit = this.lookups.get(key);
+    if (!hit) {
+      hit = fetch().pipe(
+        unwrap(),
+        catchError(err => {
+          this.lookups.delete(key);
+          return throwError(() => err);
+        }),
+        shareReplay(1),
+      );
+      this.lookups.set(key, hit);
+    }
+    return hit;
   }
 }
 
-function submittedKey(token: string): string {
-  return `bgv-invite:${token}:submitted`;
+function unwrap<T>() {
+  return (source: Observable<ApiResponse<T>>): Observable<T> =>
+    source.pipe(
+      map(r => r.data as T),
+      catchError(toApiError),
+    );
 }
 
-function demoInvite(token: string): Invite {
-  return {
-    token,
-    employee: {
-      first_name: 'Priya',
-      last_name: 'Sharma',
-      gender: 'female',
-      date_of_birth: '1996-08-14',
-      email: 'priya.sharma@gmail.com',
-      mobile: '9876543210',
-      designation: 'Software Engineer',
-    },
-    company: { name: 'Acme Technologies', initials: 'AT' },
-    lot: { name: 'Lot B-12' },
-    checks: ['identity', 'address', 'education', 'employment', 'reference'],
-    sent_on: '2026-12-16',
-    expires_on: '2026-12-30',
-    hr_email: 'hr@acme.example',
+function toApiError(err: unknown): Observable<never> {
+  const e = err as HttpErrorResponse;
+  const body = (e?.error ?? {}) as Partial<ApiResponse<unknown>>;
+  const apiError: ApiError = {
+    status: e?.status ?? 0,
+    message: body.message || (e?.status ? 'Something went wrong. Try again.' : 'We couldn’t reach the server. Check your connection.'),
+    errors: body.errors ?? {},
   };
+  return throwError(() => apiError);
 }

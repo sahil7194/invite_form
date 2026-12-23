@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { type FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 
-import type { StepKey } from '@/core/steps';
+import { type StepKey, listOption } from '@/core/steps';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardInputComponent } from '@/shared/components/input';
 import { FileUpload } from '@/shared/ui/file-upload';
@@ -27,7 +27,14 @@ export const COURSE_LEVELS = [
 export class EducationStep extends StepBase {
   protected readonly key: StepKey = 'education';
   protected readonly entries = this.store.forms.education.controls.entries;
-  protected readonly levels = COURSE_LEVELS;
+  private readonly config = computed(() => this.store.step('education'));
+  protected readonly min = computed(() => this.config()?.min ?? 1);
+  protected readonly max = computed(() => this.config()?.max ?? 1);
+  /** Course levels this lot accepts. */
+  protected readonly levels = computed(() => {
+    const allowed = listOption(this.config(), 'course_levels');
+    return allowed.length ? COURSE_LEVELS.filter(l => allowed.includes(l.value)) : COURSE_LEVELS;
+  });
   protected readonly selectClass = SELECT_CLASS;
   protected readonly maxYear = new Date().getFullYear() + 6;
   protected readonly open = signal(this.entries.length - 1);
@@ -48,8 +55,7 @@ export class EducationStep extends StepBase {
   }
 
   protected add(): void {
-    this.entries.push(this.store.educationEntry());
-    this.open.set(this.entries.length - 1);
+    if (this.store.addEntry('education')) this.open.set(this.entries.length - 1);
   }
 
   protected remove(i: number): void {

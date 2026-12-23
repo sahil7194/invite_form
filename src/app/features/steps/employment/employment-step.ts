@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { type FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 
-import type { StepKey } from '@/core/steps';
+import { type StepKey, flagOption } from '@/core/steps';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardInputComponent } from '@/shared/components/input';
 import { FileUpload } from '@/shared/ui/file-upload';
@@ -30,6 +30,12 @@ export class EmploymentStep extends StepBase {
   protected readonly selectClass = SELECT_CLASS;
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly open = signal(this.entries.length - 1);
+  private readonly config = computed(() => this.store.step('employment'));
+  protected readonly min = computed(() => this.config()?.min ?? 1);
+  protected readonly max = computed(() => this.config()?.max ?? 1);
+  /** The lot lets candidates say they haven't worked before. */
+  protected readonly allowFresher = computed(() => flagOption(this.config(), 'allow_fresher'));
+  protected readonly payslipsRequired = computed(() => flagOption(this.config(), 'payslips_required'));
 
   constructor() {
     super();
@@ -52,23 +58,22 @@ export class EmploymentStep extends StepBase {
   }
 
   protected sub(g: FormGroup): string {
-    const v = g.getRawValue() as { designation: string; joining_date: string; last_date: string; current: boolean };
+    const v = g.getRawValue() as { designation: string; joining_date: string; last_date: string; is_current: boolean };
     const yr = (d: string) => (d ? d.slice(0, 4) : '');
-    const span = v.joining_date ? `${yr(v.joining_date)} – ${v.current ? 'now' : yr(v.last_date) || '…'}` : '';
+    const span = v.joining_date ? `${yr(v.joining_date)} – ${v.is_current ? 'now' : yr(v.last_date) || '…'}` : '';
     return [v.designation, span].filter(Boolean).join(' · ') || 'Not filled in yet';
   }
 
   protected toggleCurrent(g: FormGroup): void {
     const last = g.get('last_date')!;
-    if (g.get('current')!.value) {
+    if (g.get('is_current')!.value) {
       last.setValue('');
       last.disable();
     } else last.enable();
   }
 
   protected add(): void {
-    this.entries.push(this.store.employmentEntry());
-    this.open.set(this.entries.length - 1);
+    if (this.store.addEntry('employment')) this.open.set(this.entries.length - 1);
   }
 
   protected remove(i: number): void {

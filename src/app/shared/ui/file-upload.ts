@@ -12,10 +12,10 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
-import { interval, takeWhile } from 'rxjs';
 
+import { InviteStore } from '@/core/invite-store';
 import { InviteService } from '@/core/invite.service';
-import type { UploadedFile } from '@/core/models';
+import type { ApiError, UploadedFile } from '@/core/models';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { noopFn } from '@/shared/utils/noop';
 
@@ -125,7 +125,7 @@ let nextId = 0;
             type="file"
             class="sr-only"
             [id]="inputId()"
-            [accept]="accept"
+            [accept]="acceptList()"
             [multiple]="multiple()"
             [attr.aria-describedby]="describedBy() || null"
             [attr.aria-invalid]="invalid() || null"
@@ -145,6 +145,7 @@ let nextId = 0;
 })
 export class FileUpload implements ControlValueAccessor {
   private readonly api = inject(InviteService);
+  private readonly store = inject(InviteStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly label = input.required<string>();
@@ -157,8 +158,10 @@ export class FileUpload implements ControlValueAccessor {
   /** Set by the parent when the field's error is showing. */
   readonly invalid = input(false);
   readonly max = input(6);
+  /** Accept photos only (JPG, PNG, WebP, GIF). */
+  readonly imagesOnly = input(false, { transform: booleanAttribute });
 
-  protected readonly accept = ACCEPT;
+  protected readonly acceptList = computed(() => (this.imagesOnly() ? ACCEPT.split(',').filter(t => t.startsWith('image/')).join(',') : ACCEPT));
   protected readonly files = signal<UploadedFile[]>([]);
   protected readonly pending = signal<Pending[]>([]);
   protected readonly dragging = signal(false);
@@ -222,8 +225,8 @@ export class FileUpload implements ControlValueAccessor {
     this.error.set('');
     const room = this.multiple() ? this.max() - this.files().length - this.pending().length : 1;
     for (const file of list.slice(0, Math.max(0, room))) {
-      if (!ACCEPT.split(',').includes(file.type)) {
-        this.error.set(`${file.name} isn’t a PDF, JPG, PNG, WebP or GIF.`);
+      if (!this.acceptList().split(',').includes(file.type)) {
+        this.error.set(this.imagesOnly() ? `${file.name} isn’t a photo. Use a JPG, PNG, WebP or GIF.` : `${file.name} isn’t a PDF, JPG, PNG, WebP or GIF.`);
         continue;
       }
       if (file.size > MAX_BYTES) {
@@ -236,30 +239,29 @@ export class FileUpload implements ControlValueAccessor {
 
   private upload(file: File): void {
     const id = ++nextId;
-    this.pending.update(p => [...p, { id, name: file.name, progress: 4 }]);
-    const tick = interval(120)
-      .pipe(
-        takeWhile(() => this.pending().some(p => p.id === id)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(() =>
-        this.pending.update(p => p.map(x => (x.id === id ? { ...x, progress: Math.min(92, x.progress + 9) } : x))),
-      );
+    this.pending.update(p => [...p, { id, name: file.name, progress: 2 }]);
+    const set = (progress: number) => this.pending.update(p => p.map(x => (x.id === id ? { ...x, progress } : x)));
     this.api
-      .upload(file)
+      .upload(this.store.token()!, file)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: uploaded => {
-          tick.unsubscribe();
+        next: e => {
+          if (e.kind === 'progress') {
+            set(Math.min(96, Math.max(2, e.percent)));
+            return;
+          }
           this.pending.update(p => p.filter(x => x.id !== id));
-          this.files.update(f => [...f, uploaded]);
+          this.files.update(f => [...f, e.file]);
           this.emit();
           this.onTouched();
         },
-        error: () => {
-          tick.unsubscribe();
+        error: (err: ApiError) => {
           this.pending.update(p => p.filter(x => x.id !== id));
-          this.error.set(`${file.name} didn’t upload. Check your connection and try again.`);
+          this.error.set(
+            err.status === 413 || err.status === 415 || err.status === 429 || err.status === 422
+              ? `${file.name}: ${err.message}`
+              : `${file.name} didn’t upload. Check your connection and try again.`,
+          );
         },
       });
   }

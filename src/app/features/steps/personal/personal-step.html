@@ -13,25 +13,25 @@
         <label for="first_name" class="text-sm font-semibold text-body">First name <span aria-hidden="true">*</span></label>
         <input z-input id="first_name" formControlName="first_name" autocomplete="given-name" class="h-11 bg-white text-[15px]"
           [attr.aria-invalid]="inv(c.first_name)" aria-describedby="first_name-error" />
-        @if (bad(c.first_name)) { <p id="first_name-error" class="text-[13px] text-[#bf2600]">Enter your first name.</p> }
+        @if (bad(c.first_name)) { <p id="first_name-error" class="text-[13px] text-[#bf2600]">{{ err(c.first_name) ?? 'Enter your first name.' }}</p> }
       </div>
       <div class="flex flex-col gap-1.5">
         <label for="last_name" class="text-sm font-semibold text-body">Last name <span aria-hidden="true">*</span></label>
         <input z-input id="last_name" formControlName="last_name" autocomplete="family-name" class="h-11 bg-white text-[15px]"
           [attr.aria-invalid]="inv(c.last_name)" aria-describedby="last_name-error" />
-        @if (bad(c.last_name)) { <p id="last_name-error" class="text-[13px] text-[#bf2600]">Enter your last name.</p> }
+        @if (bad(c.last_name)) { <p id="last_name-error" class="text-[13px] text-[#bf2600]">{{ err(c.last_name) ?? 'Enter your last name.' }}</p> }
       </div>
       <div class="flex flex-col gap-1.5">
         <label for="father_name" class="text-sm font-semibold text-body">Father’s name <span aria-hidden="true">*</span></label>
         <input z-input id="father_name" formControlName="father_name" class="h-11 bg-white text-[15px]"
           [attr.aria-invalid]="inv(c.father_name)" aria-describedby="father_name-error" />
-        @if (bad(c.father_name)) { <p id="father_name-error" class="text-[13px] text-[#bf2600]">Enter your father’s full name.</p> }
+        @if (bad(c.father_name)) { <p id="father_name-error" class="text-[13px] text-[#bf2600]">{{ err(c.father_name) ?? 'Enter your father’s full name.' }}</p> }
       </div>
       <div class="flex flex-col gap-1.5">
         <label for="date_of_birth" class="text-sm font-semibold text-body">Date of birth <span aria-hidden="true">*</span></label>
         <input z-input id="date_of_birth" type="date" formControlName="date_of_birth" autocomplete="bday" [max]="today"
           class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.date_of_birth)" aria-describedby="dob-error" />
-        @if (bad(c.date_of_birth)) { <p id="dob-error" class="text-[13px] text-[#bf2600]">Enter your date of birth.</p> }
+        @if (bad(c.date_of_birth)) { <p id="dob-error" class="text-[13px] text-[#bf2600]">{{ err(c.date_of_birth) ?? 'Enter your date of birth.' }}</p> }
       </div>
     </div>
 
@@ -47,7 +47,7 @@
           </label>
         }
       </div>
-      @if (bad(c.gender)) { <p id="gender-error" class="text-[13px] text-[#bf2600]">Choose an option.</p> }
+      @if (bad(c.gender)) { <p id="gender-error" class="text-[13px] text-[#bf2600]">{{ err(c.gender) ?? 'Choose an option.' }}</p> }
     </fieldset>
 
     <div class="grid gap-5 sm:grid-cols-2">
@@ -67,7 +67,7 @@
         <label for="nationality" class="text-sm font-semibold text-body">Nationality <span aria-hidden="true">*</span></label>
         <input z-input id="nationality" formControlName="nationality" class="h-11 bg-white text-[15px]"
           [attr.aria-invalid]="inv(c.nationality)" aria-describedby="nationality-error" />
-        @if (bad(c.nationality)) { <p id="nationality-error" class="text-[13px] text-[#bf2600]">Enter your nationality.</p> }
+        @if (bad(c.nationality)) { <p id="nationality-error" class="text-[13px] text-[#bf2600]">{{ err(c.nationality) ?? 'Enter your nationality.' }}</p> }
       </div>
     </div>
   </section>
@@ -92,9 +92,7 @@
             class="h-11 bg-white ps-16 text-[15px]" [attr.aria-invalid]="inv(c.mobile)" aria-describedby="mobile-error" />
         </div>
         @if (bad(c.mobile)) {
-          <p id="mobile-error" class="text-[13px] text-[#bf2600]">
-            {{ has(c.mobile, 'required') ? 'Enter your mobile number.' : 'Enter a 10-digit Indian mobile number, without +91.' }}
-          </p>
+          <p id="mobile-error" class="text-[13px] text-[#bf2600]">{{ err(c.mobile) ?? (has(c.mobile, 'required') ? 'Enter your mobile number.' : 'Enter a 10-digit Indian mobile number, without +91.') }}</p>
         }
       </div>
     </div>
@@ -106,14 +104,15 @@
       <p class="text-sm text-muted-foreground">A recent passport-style photo, face clearly visible.</p>
     </div>
     <app-file-upload
-      formControlName="photo"
-      inputId="photo"
+      formControlName="photo_file"
+      inputId="photo_file"
+      imagesOnly
       label="Upload your photo"
       hint="JPG or PNG, plain background. On a phone you can take one now."
       camera
       describedBy="photo-error"
-      [invalid]="bad(c.photo)"
+      [invalid]="bad(c.photo_file)"
     />
-    @if (bad(c.photo)) { <p id="photo-error" class="text-[13px] text-[#bf2600]">Add a photo of yourself.</p> }
+    @if (bad(c.photo_file)) { <p id="photo-error" class="text-[13px] text-[#bf2600]">{{ err(c.photo_file) ?? 'Add a photo of yourself.' }}</p> }
   </section>
 </div>

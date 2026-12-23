@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
 import { type ActivatedRouteSnapshot, type CanActivateChildFn, type CanActivateFn, Router, type UrlTree } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 
 import { InviteService } from './invite.service';
 import { InviteStore, LAST_TOKEN_KEY } from './invite-store';
+import type { ApiError } from './models';
 import type { StepKey } from './steps';
 
 /** `''` → the welcome page of the saved link, or "link not valid" when there is none. */
@@ -18,21 +19,24 @@ export const inviteGuard: CanActivateFn = route => {
   const store = inject(InviteStore);
   const token = route.paramMap.get('token') ?? '';
 
-  if (store.token() === token && store.result()) return true;
+  if (store.token() === token && store.config()) return true;
 
-  return inject(InviteService)
-    .load(token)
-    .pipe(
-      map(result => {
-        store.open(result);
-        if (result.state === 'expired') return router.parseUrl('/link-expired');
-        return true;
-      }),
-      catchError(() => {
+  const api = inject(InviteService);
+  return forkJoin([api.load(token), api.steps(token)]).pipe(
+    map(([config, saved]) => {
+      store.open(token, config, saved);
+      if (config.invite.status === 'expired') return router.parseUrl('/link-expired');
+      return true;
+    }),
+    catchError((e: ApiError) => {
+      // Only a link the server rejects is "not valid"; a dropped connection or a server error can be retried.
+      if (e.status === 404 || e.status === 400) {
         if (localStorage.getItem(LAST_TOKEN_KEY) === token) localStorage.removeItem(LAST_TOKEN_KEY);
         return of(router.parseUrl('/link-invalid'));
-      }),
-    );
+      }
+      return of(router.createUrlTree(['/link-invalid'], { queryParams: { reason: e.status === 429 ? 'busy' : 'error', retry: token } }));
+    }),
+  );
 };
 
 /**
@@ -44,15 +48,15 @@ export const inviteStateGuard: CanActivateChildFn = (child: ActivatedRouteSnapsh
   const router = inject(Router);
   const store = inject(InviteStore);
   const token = store.token();
-  const result = store.result();
-  if (!token || !result) return router.parseUrl('/link-invalid');
+  const status = store.status();
+  if (!token || !status) return router.parseUrl('/link-invalid');
 
   const base = `/v/${encodeURIComponent(token)}`;
   const leaf = deepest(child);
   const isDone = leaf.data['page'] === 'done';
   const step = leaf.data['step'] as StepKey | undefined;
 
-  if (result.state === 'submitted') return isDone ? true : router.parseUrl(`${base}/done`);
+  if (status === 'submitted') return isDone ? true : router.parseUrl(`${base}/done`);
   if (isDone) return router.parseUrl(base);
   if (!step) return true;
 

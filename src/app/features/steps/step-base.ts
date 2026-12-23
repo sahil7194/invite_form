@@ -22,19 +22,14 @@ export abstract class StepBase {
   protected has(c: AbstractControl | null | undefined, error: string): boolean {
     return !!c?.hasError(error);
   }
-}
 
-/** Indian states, for the address and ID steps. MOCK until a states endpoint is wired. */
-export const STATES: Record<string, string[]> = {
-  Delhi: ['New Delhi', 'North Delhi', 'South Delhi', 'East Delhi', 'West Delhi'],
-  Gujarat: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot'],
-  Karnataka: ['Bengaluru Urban', 'Mysuru', 'Mangaluru', 'Hubballi-Dharwad'],
-  Maharashtra: ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Thane'],
-  'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli'],
-  Telangana: ['Hyderabad', 'Rangareddy', 'Warangal'],
-  'Uttar Pradesh': ['Lucknow', 'Noida (Gautam Buddh Nagar)', 'Kanpur', 'Varanasi'],
-  'West Bengal': ['Kolkata', 'Howrah', 'Darjeeling'],
-};
+  /** The server's message for this field, when it rejected it (shown in place of the local one). */
+  protected err(c: AbstractControl | null | undefined): string | null {
+    this.store.version();
+    const m = c?.errors?.['server'];
+    return typeof m === 'string' ? m : null;
+  }
+}
 
 /** Native select, styled like z-input, with a chevron. */
 export const SELECT_CLASS =
