@@ -1,0 +1,78 @@
+<div class="flex flex-col gap-4">
+  @for (g of entries.controls; track g; let i = $index) {
+    @let c = g.controls;
+    <section class="flex flex-col gap-5 rounded-[16px] border border-border bg-white p-4 sm:p-5" [formGroup]="g" [attr.aria-label]="'Reference ' + (i + 1)">
+      <div class="flex items-center gap-3">
+        <span class="flex size-9 items-center justify-center rounded-full bg-[#fffae6] text-[13px] font-bold text-[#b65c02]">{{ i + 1 }}</span>
+        <h2 class="flex-1 text-[15px] font-bold text-navy">Reference {{ i + 1 }}</h2>
+        @if (entries.length > 2) {
+          <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+            [attr.aria-label]="'Remove reference ' + (i + 1)" (click)="remove(i)">
+            <ng-icon name="lucideTrash2" class="size-[18px]" />
+          </button>
+        }
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'name')" class="text-sm font-semibold text-body">Full name <span aria-hidden="true">*</span></label>
+          <input z-input [id]="id(i, 'name')" formControlName="reference_name" class="h-11 bg-white text-[15px]"
+            [attr.aria-invalid]="inv(c.reference_name)" [attr.aria-describedby]="id(i, 'name-error')" />
+          @if (bad(c.reference_name)) { <p [id]="id(i, 'name-error')" class="text-[13px] text-[#bf2600]">Enter their name.</p> }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'rel')" class="text-sm font-semibold text-body">How you know them <span aria-hidden="true">*</span></label>
+          <select [id]="id(i, 'rel')" formControlName="association_with_reference" [class]="selectClass"
+            [attr.aria-invalid]="inv(c.association_with_reference)" [attr.aria-describedby]="id(i, 'rel-error')">
+            <option value="">Choose</option>
+            @for (r of relations; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+          </select>
+          @if (bad(c.association_with_reference)) { <p [id]="id(i, 'rel-error')" class="text-[13px] text-[#bf2600]">Choose how you know them.</p> }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'co')" class="text-sm font-semibold text-body">Their company <span aria-hidden="true">*</span></label>
+          <input z-input [id]="id(i, 'co')" formControlName="reference_company_name" class="h-11 bg-white text-[15px]"
+            [attr.aria-invalid]="inv(c.reference_company_name)" [attr.aria-describedby]="id(i, 'co-error')" />
+          @if (bad(c.reference_company_name)) { <p [id]="id(i, 'co-error')" class="text-[13px] text-[#bf2600]">Enter where they work.</p> }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'since')" class="flex items-baseline justify-between text-sm font-semibold text-body"
+            >Known for <span class="text-xs font-medium text-muted-foreground">Optional</span></label>
+          <input z-input [id]="id(i, 'since')" formControlName="known_since" placeholder="3 years" class="h-11 bg-white text-[15px]" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'phone')" class="text-sm font-semibold text-body">Mobile <span aria-hidden="true">*</span></label>
+          <div class="relative">
+            <ng-icon name="lucidePhone" class="pointer-events-none absolute top-3.5 left-3.5 size-4 text-muted-foreground" />
+            <input z-input type="tel" inputmode="numeric" maxlength="10" [id]="id(i, 'phone')" formControlName="reference_number"
+              class="h-11 bg-white ps-10 text-[15px]" [attr.aria-invalid]="inv(c.reference_number)" [attr.aria-describedby]="id(i, 'phone-error')" />
+          </div>
+          @if (bad(c.reference_number)) {
+            <p [id]="id(i, 'phone-error')" class="text-[13px] text-[#bf2600]">
+              {{ has(c.reference_number, 'required') ? 'Enter their mobile number.' : 'Enter a 10-digit Indian mobile number.' }}
+            </p>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="id(i, 'email')" class="text-sm font-semibold text-body">Email <span aria-hidden="true">*</span></label>
+          <div class="relative">
+            <ng-icon name="lucideMail" class="pointer-events-none absolute top-3.5 left-3.5 size-4 text-muted-foreground" />
+            <input z-input type="email" [id]="id(i, 'email')" formControlName="reference_email" class="h-11 bg-white ps-10 text-[15px]"
+              [attr.aria-invalid]="inv(c.reference_email)" [attr.aria-describedby]="id(i, 'email-error')" />
+          </div>
+          @if (bad(c.reference_email)) {
+            <p [id]="id(i, 'email-error')" class="text-[13px] text-[#bf2600]">
+              {{ has(c.reference_email, 'required') ? 'Enter their email.' : 'Enter a valid email, like name@company.com.' }}
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+  }
+  @if (entries.length < 3) {
+    <button type="button"
+      class="flex h-12 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-sm font-semibold text-primary hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      (click)="add()">
+      <ng-icon name="lucidePlus" class="size-4" />Add a third reference
+    </button>
+  }
+</div>

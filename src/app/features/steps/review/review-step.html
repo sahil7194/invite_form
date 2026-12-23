@@ -1,0 +1,59 @@
+<div class="flex flex-col gap-3">
+  @for (s of sections(); track s.meta.key) {
+    @let open = expanded() === s.meta.key;
+    <section class="overflow-hidden rounded-[16px] border border-border bg-white" [attr.aria-labelledby]="'rv-' + s.meta.key">
+      <div class="flex items-center gap-3 p-4">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl" [class]="s.meta.tileClass">
+          <ng-icon [name]="s.meta.icon" class="size-[18px]" [class]="s.meta.iconClass" />
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <h2 [id]="'rv-' + s.meta.key" class="text-[15px] font-bold text-navy">{{ s.meta.label }}</h2>
+          <span class="truncate text-[13px] text-muted-foreground">{{ s.summary }}</span>
+        </span>
+        <a [routerLink]="['/v', store.token(), s.meta.key]"
+          class="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary hover:bg-accent"
+          [attr.aria-label]="'Edit ' + s.meta.label">
+          <ng-icon name="lucidePencil" class="size-3.5" /><span class="hidden sm:inline">Edit</span>
+        </a>
+        <button type="button" class="flex size-10 items-center justify-center rounded-lg border border-border text-[#42526e] hover:bg-muted"
+          [attr.aria-expanded]="open" [attr.aria-controls]="'rv-body-' + s.meta.key"
+          [attr.aria-label]="(open ? 'Hide ' : 'Show ') + s.meta.label + ' details'" (click)="toggle(s.meta.key)">
+          <ng-icon [name]="open ? 'lucideChevronUp' : 'lucideChevronDown'" class="size-4" />
+        </button>
+      </div>
+      @if (open) {
+        <div [id]="'rv-body-' + s.meta.key" class="flex flex-col gap-5 border-t border-border bg-surface-subtle px-4 py-4 sm:ps-[68px]">
+          @for (g of s.groups; track $index) {
+            <div class="flex flex-col gap-3">
+              @if (g.title) { <p class="text-sm font-bold text-navy">{{ g.title }}</p> }
+              <dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                @for (r of g.rows; track r.label) {
+                  <div class="flex min-w-0 flex-col gap-0.5">
+                    <dt class="text-xs text-muted-foreground">{{ r.label }}</dt>
+                    <dd class="text-sm font-semibold break-words text-navy">{{ r.value || '—' }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <label
+    class="mt-3 flex cursor-pointer items-start gap-3 rounded-[14px] border p-4 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+    [class]="bad(c.consent) ? 'border-destructive bg-[#fff8f6]' : 'border-[#cce0ff] bg-[#f0f6ff]'"
+    [formGroup]="f"
+  >
+    <input type="checkbox" formControlName="consent" class="mt-0.5 size-5 shrink-0 accent-primary"
+      [attr.aria-invalid]="inv(c.consent)" aria-describedby="consent-error" />
+    <span class="text-sm leading-relaxed text-body">
+      I confirm these details are true. I allow {{ store.invite()?.company?.name }} and its verification partner to check them
+      with the people and institutions I’ve listed, and to keep the results for this verification.
+    </span>
+  </label>
+  @if (bad(c.consent)) {
+    <p id="consent-error" class="text-[13px] text-[#bf2600]">Tick the box to give your consent before you submit.</p>
+  }
+</div>

@@ -1,0 +1,121 @@
+<div class="flex flex-col gap-4">
+  @for (g of entries.controls; track g; let i = $index) {
+    @let c = g.controls;
+    @if (isOpen(i, g)) {
+      <section
+        class="flex flex-col gap-5 rounded-[16px] border-[1.5px] border-primary bg-white p-4 shadow-[0_0_0_4px_rgba(76,154,255,0.12)] sm:p-5"
+        [formGroup]="g"
+        [attr.aria-label]="'Qualification ' + (i + 1)"
+      >
+        <div class="flex items-center gap-3">
+          <span class="flex size-9 items-center justify-center rounded-lg bg-[#f0edff] text-[#5243aa]">
+            <ng-icon name="lucideGraduationCap" class="size-[18px]" />
+          </span>
+          <h2 class="flex-1 text-[15px] font-bold text-navy">{{ i === 0 ? 'Highest qualification' : 'Qualification ' + (i + 1) }}</h2>
+          @if (entries.length > 1) {
+            <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+              [attr.aria-label]="'Remove qualification ' + (i + 1)" (click)="remove(i)">
+              <ng-icon name="lucideTrash2" class="size-[18px]" />
+            </button>
+          }
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'level')" class="text-sm font-semibold text-body">Level <span aria-hidden="true">*</span></label>
+            <select [id]="id(i, 'level')" formControlName="course_level" [class]="selectClass" [attr.aria-invalid]="inv(c.course_level)"
+              [attr.aria-describedby]="id(i, 'level-error')">
+              <option value="">Choose</option>
+              @for (l of levels; track l.value) { <option [value]="l.value">{{ l.label }}</option> }
+            </select>
+            @if (bad(c.course_level)) { <p [id]="id(i, 'level-error')" class="text-[13px] text-[#bf2600]">Choose the level.</p> }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'course')" class="text-sm font-semibold text-body">Course or degree <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'course')" formControlName="course_name" placeholder="B.E. Computer Engineering"
+              class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.course_name)" [attr.aria-describedby]="id(i, 'course-error')" />
+            @if (bad(c.course_name)) { <p [id]="id(i, 'course-error')" class="text-[13px] text-[#bf2600]">Enter the course name.</p> }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'college')" class="text-sm font-semibold text-body">College or school <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'college')" formControlName="college_name" class="h-11 bg-white text-[15px]"
+              [attr.aria-invalid]="inv(c.college_name)" [attr.aria-describedby]="id(i, 'college-error')" />
+            @if (bad(c.college_name)) { <p [id]="id(i, 'college-error')" class="text-[13px] text-[#bf2600]">Enter where you studied.</p> }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'inst')" class="text-sm font-semibold text-body">University or board <span aria-hidden="true">*</span></label>
+            <input z-input [id]="id(i, 'inst')" formControlName="institute" placeholder="Savitribai Phule Pune University"
+              class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.institute)" [attr.aria-describedby]="id(i, 'inst-error')" />
+            @if (bad(c.institute)) { <p [id]="id(i, 'inst-error')" class="text-[13px] text-[#bf2600]">Enter the university or board.</p> }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label [for]="id(i, 'enroll')" class="flex items-baseline justify-between text-sm font-semibold text-body"
+              >Roll or enrolment number <span class="text-xs font-medium text-muted-foreground">Optional</span></label
+            >
+            <input z-input [id]="id(i, 'enroll')" formControlName="enrollment_number" class="h-11 bg-white text-[15px]" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1.5">
+              <label [for]="id(i, 'year')" class="text-sm font-semibold text-body">Passing year <span aria-hidden="true">*</span></label>
+              <input z-input [id]="id(i, 'year')" inputmode="numeric" maxlength="4" placeholder="2018" formControlName="passing_year"
+                class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.passing_year)" [attr.aria-describedby]="id(i, 'year-error')" />
+              @if (bad(c.passing_year)) { <p [id]="id(i, 'year-error')" class="text-[13px] text-[#bf2600]">Enter a year like 2018.</p> }
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label [for]="id(i, 'cgpa')" class="flex items-baseline justify-between text-sm font-semibold text-body"
+                >Grade <span class="text-xs font-medium text-muted-foreground">Optional</span></label
+              >
+              <input z-input [id]="id(i, 'cgpa')" formControlName="cgpa" placeholder="8.2 CGPA" class="h-11 bg-white text-[15px]" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold text-body">Degree or pass certificate <span aria-hidden="true">*</span></span>
+            <app-file-upload formControlName="degree_file" [inputId]="id(i, 'degree')" label="Degree certificate"
+              [describedBy]="id(i, 'degree-error')" [invalid]="bad(c.degree_file)" />
+            @if (bad(c.degree_file)) { <p [id]="id(i, 'degree-error')" class="text-[13px] text-[#bf2600]">Add the certificate.</p> }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <span class="flex items-baseline justify-between text-sm font-semibold text-body"
+              >Final marksheet <span class="text-xs font-medium text-muted-foreground">Optional</span></span
+            >
+            <app-file-upload formControlName="marksheet_file" [inputId]="id(i, 'marks')" label="Marksheet" />
+          </div>
+        </div>
+      </section>
+    } @else {
+      <div class="flex items-center gap-3 rounded-[16px] border border-border bg-white p-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#f0edff] text-[#5243aa]">
+          <ng-icon name="lucideGraduationCap" class="size-[18px]" />
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="truncate text-sm font-bold text-navy">{{ title(g) }}</span>
+          <span class="truncate text-xs text-muted-foreground">{{ sub(g) }}</span>
+        </span>
+        @if (g.valid) {
+          <span class="hidden h-6 items-center gap-1 rounded-full bg-[#e3fcef] px-2 text-[11px] font-semibold text-[#006644] sm:inline-flex">
+            <ng-icon name="lucideCheck" class="size-3" />Complete
+          </span>
+        }
+        <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground"
+          [attr.aria-label]="'Edit ' + title(g)" (click)="open.set(i)">
+          <ng-icon name="lucidePencil" class="size-4" />
+        </button>
+        <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+          [attr.aria-label]="'Remove ' + title(g)" (click)="remove(i)">
+          <ng-icon name="lucideTrash2" class="size-4" />
+        </button>
+      </div>
+    }
+  }
+
+  @if (entries.length < 6) {
+    <button type="button"
+      class="flex h-12 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-sm font-semibold text-primary hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      (click)="add()">
+      <ng-icon name="lucidePlus" class="size-4" />Add another qualification
+    </button>
+  }
+</div>

@@ -1,0 +1,103 @@
+<div class="flex min-h-dvh flex-wrap bg-white">
+  <!-- Brand panel -->
+  <section
+    class="relative order-last flex flex-[1_1_480px] flex-col gap-8 overflow-hidden min-[1000px]:order-none bg-[#0b1d3a] px-6 py-8 sm:px-12 sm:py-10"
+    aria-label="What you’ll need"
+  >
+    <span class="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:40px_40px]" aria-hidden="true"></span>
+    <span class="pointer-events-none absolute top-1/3 left-1/2 size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,101,255,0.35),transparent_65%)]" aria-hidden="true"></span>
+
+    <div class="relative flex items-center gap-3">
+      <span class="flex size-9 items-center justify-center rounded-[10px] bg-primary text-white"><ng-icon name="lucideShieldCheck" class="size-5" /></span>
+      <span class="text-[17px] font-extrabold text-white">BGV</span>
+      <span class="h-6 w-px bg-white/20" aria-hidden="true"></span>
+      <span class="flex size-7 items-center justify-center rounded-md bg-white text-[11px] font-bold text-navy">{{ store.invite()?.company?.initials }}</span>
+      <span class="text-sm font-semibold text-white">{{ store.invite()?.company?.name }}</span>
+    </div>
+
+    <app-welcome-art class="relative mx-auto hidden w-full max-w-[520px] flex-1 sm:flex sm:items-center" />
+
+    <div class="relative flex flex-col gap-3">
+      <p class="text-[13px] font-bold tracking-[0.06em] text-[#b3d4ff]">KEEP THESE HANDY</p>
+      <ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        @for (h of handy; track h.label) {
+          <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 text-sm font-medium text-white">
+            <ng-icon [name]="h.icon" class="size-[18px] text-[#4c9aff]" />{{ h.label }}
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Start -->
+  <main class="flex flex-[1_1_520px] items-center justify-center px-6 py-10 sm:px-12">
+    <div class="flex w-full max-w-[560px] flex-col gap-7">
+      @if (saved()) {
+        <div role="status" class="flex items-start gap-2.5 rounded-xl border border-[#abf5d1] bg-[#e3fcef] px-4 py-3">
+          <ng-icon name="lucideCloudCheck" class="mt-0.5 size-[18px] shrink-0 text-[#006644]" />
+          <p class="text-sm text-[#006644]"><b>Your answers are saved.</b> Come back to this link any time before {{ store.invite()?.expires_on | date: 'd MMM y' }}.</p>
+        </div>
+      }
+
+      <span class="inline-flex items-center gap-2 self-start rounded-full bg-accent py-1 ps-1 pe-3 text-[13px] font-semibold text-accent-foreground">
+        <span class="flex size-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{{ store.initials() }}</span>
+        Hi {{ store.invite()?.employee?.first_name }}, this link is just for you
+      </span>
+
+      <div class="flex flex-col gap-4">
+        <h1 class="text-[34px] leading-[1.1] font-extrabold tracking-tight text-navy sm:text-[42px]">
+          @if (started()) {
+            Welcome back. <span class="text-primary">Pick up where you left off.</span>
+          } @else {
+            Complete your background verification <span class="text-primary">in about {{ minutes() }} minutes.</span>
+          }
+        </h1>
+        <p class="text-base leading-relaxed text-muted-foreground">
+          {{ store.invite()?.company?.name }} asked us to run these checks before you join. Your answers save as you go, so you can stop
+          and come back with the same link.
+        </p>
+      </div>
+
+      <ul class="flex flex-col overflow-hidden rounded-[16px] border border-border" aria-label="Checks requested">
+        @for (s of checks(); track s.key; let first = $first) {
+          <li class="flex items-center gap-3.5 px-4 py-3" [class.border-t]="!first" [class.border-border]="!first">
+            <span class="flex size-9 items-center justify-center rounded-[10px]" [class]="s.tileClass">
+              <ng-icon [name]="s.icon" class="size-[18px]" [class]="s.iconClass" />
+            </span>
+            <span class="flex-1 text-[15px] font-semibold text-navy">{{ s.label }}</span>
+            @if (store.completed().has(s.key)) {
+              <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#006644]"><ng-icon name="lucideCircleCheck" class="size-4" />Done</span>
+            } @else {
+              <span class="text-xs text-muted-foreground">{{ s.minutes }} min</span>
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a z-button [routerLink]="['/v', store.token(), store.resumeStep()]"
+          class="h-12 rounded-xl px-6 text-base font-semibold shadow-[0_10px_24px_-10px_rgba(0,101,255,0.7)] hover:bg-primary-hover">
+          {{ started() ? 'Continue with ' + resumeLabel() : 'Start verification' }}<ng-icon name="lucideArrowRight" class="size-[18px]" />
+        </a>
+        <span class="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <ng-icon name="lucideLock" class="size-3.5" />Secure link, valid until {{ store.invite()?.expires_on | date: 'd MMM y' }}
+        </span>
+      </div>
+
+      <ul class="flex flex-wrap gap-x-6 gap-y-4 border-t border-border pt-6" aria-label="How your data is handled">
+        <li class="flex items-center gap-2.5 text-[13px] leading-snug text-[#42526e]">
+          <span class="flex size-8 items-center justify-center rounded-[9px] bg-[#e3fcef] text-[#00875a]"><ng-icon name="lucideLock" class="size-4" /></span>
+          <span><b class="block text-navy">Encrypted</b>in transit and at rest</span>
+        </li>
+        <li class="flex items-center gap-2.5 text-[13px] leading-snug text-[#42526e]">
+          <span class="flex size-8 items-center justify-center rounded-[9px] bg-accent text-primary"><ng-icon name="lucideEye" class="size-4" /></span>
+          <span><b class="block text-navy">Seen only by</b>{{ store.invite()?.company?.name }} and its verifier</span>
+        </li>
+        <li class="flex items-center gap-2.5 text-[13px] leading-snug text-[#42526e]">
+          <span class="flex size-8 items-center justify-center rounded-[9px] bg-[#f0edff] text-[#5243aa]"><ng-icon name="lucideCloudCheck" class="size-4" /></span>
+          <span><b class="block text-navy">Saves as you go</b>stop and return anytime</span>
+        </li>
+      </ul>
+    </div>
+  </main>
+</div>

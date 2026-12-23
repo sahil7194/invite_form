@@ -1,0 +1,67 @@
+<div class="flex flex-col gap-8" [formGroup]="f">
+  <section class="flex flex-col gap-5" aria-labelledby="addr-h">
+    <h2 id="addr-h" class="text-[15px] font-bold text-navy">Current address</h2>
+    <div class="flex flex-col gap-1.5">
+      <label for="current_address" class="text-sm font-semibold text-body">Address <span aria-hidden="true">*</span></label>
+      <textarea z-textarea id="current_address" rows="3" formControlName="current_address" autocomplete="street-address"
+        placeholder="House or flat no., building, street, area" class="min-h-24 bg-white text-[15px]"
+        [attr.aria-invalid]="inv(c.current_address)" aria-describedby="addr-error"></textarea>
+      @if (bad(c.current_address)) {
+        <p id="addr-error" class="text-[13px] text-[#bf2600]">
+          {{ has(c.current_address, 'required') ? 'Enter your current address.' : 'Add a bit more: house number, street and area.' }}
+        </p>
+      }
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="state" class="text-sm font-semibold text-body">State <span aria-hidden="true">*</span></label>
+        <select id="state" formControlName="state" [class]="selectClass" [attr.aria-invalid]="inv(c.state)" aria-describedby="state-error">
+          <option value="">Choose a state</option>
+          @for (s of states; track s) { <option [value]="s">{{ s }}</option> }
+        </select>
+        @if (bad(c.state)) { <p id="state-error" class="text-[13px] text-[#bf2600]">Choose your state.</p> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="district" class="text-sm font-semibold text-body">District <span aria-hidden="true">*</span></label>
+        <select id="district" formControlName="district" [class]="selectClass" [attr.aria-invalid]="inv(c.district)"
+          aria-describedby="district-error" [attr.disabled]="districts().length ? null : ''">
+          <option value="">{{ districts().length ? 'Choose a district' : 'Choose a state first' }}</option>
+          @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+        @if (bad(c.district)) { <p id="district-error" class="text-[13px] text-[#bf2600]">Choose your district.</p> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="pincode" class="text-sm font-semibold text-body">Pincode <span aria-hidden="true">*</span></label>
+        <input z-input id="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" formControlName="pincode"
+          class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.pincode)" aria-describedby="pincode-error" />
+        @if (bad(c.pincode)) {
+          <p id="pincode-error" class="text-[13px] text-[#bf2600]">
+            {{ has(c.pincode, 'required') ? 'Enter your pincode.' : 'A pincode has 6 digits.' }}
+          </p>
+        }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="duration_of_stay" class="text-sm font-semibold text-body">Living here since <span aria-hidden="true">*</span></label>
+        <input z-input id="duration_of_stay" type="month" [max]="thisMonth" formControlName="duration_of_stay"
+          class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.duration_of_stay)" aria-describedby="stay-error" />
+        @if (bad(c.duration_of_stay)) { <p id="stay-error" class="text-[13px] text-[#bf2600]">Enter the month you moved in.</p> }
+      </div>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="landmark" class="flex items-baseline justify-between text-sm font-semibold text-body"
+        >Landmark <span class="text-xs font-medium text-muted-foreground">Optional</span></label
+      >
+      <input z-input id="landmark" formControlName="landmark" placeholder="Near…" class="h-11 bg-white text-[15px]" />
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4 border-t border-border pt-7" aria-labelledby="proof-h">
+    <div class="flex flex-col gap-1">
+      <h2 id="proof-h" class="text-[15px] font-bold text-navy">Address proof <span aria-hidden="true">*</span></h2>
+      <p class="text-sm text-muted-foreground">A utility bill from the last 3 months, a rent agreement, or a bank statement showing this address.</p>
+    </div>
+    <app-file-upload formControlName="proof_file" inputId="proof_file" label="Upload address proof" camera
+      describedBy="proof-error" [invalid]="bad(c.proof_file)" />
+    @if (bad(c.proof_file)) { <p id="proof-error" class="text-[13px] text-[#bf2600]">Add a document that shows this address.</p> }
+  </section>
+</div>

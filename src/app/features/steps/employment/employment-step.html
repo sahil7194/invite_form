@@ -1,0 +1,173 @@
+<div class="flex flex-col gap-6">
+  <fieldset class="flex flex-col gap-2" [formGroup]="f">
+    <legend class="mb-2 text-[15px] font-bold text-navy">Have you worked before?</legend>
+    <div class="grid max-w-md grid-cols-2 gap-2.5">
+      @for (o of [{ v: 'yes', l: 'Yes, I have' }, { v: 'no', l: 'No, this is my first job' }]; track o.v) {
+        <label
+          class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium text-navy has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+          [class]="f.controls.has_experience.value === o.v ? 'border-[1.5px] border-primary bg-accent' : 'border-input bg-white hover:bg-muted'"
+        >
+          <input type="radio" formControlName="has_experience" [value]="o.v" class="size-4 accent-primary" />{{ o.l }}
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  @if (worked()) {
+    <div class="flex flex-col gap-4 border-t border-border pt-6">
+      <h2 class="text-[15px] font-bold text-navy">Your employers <span class="font-medium text-muted-foreground">· most recent first</span></h2>
+      @for (g of entries.controls; track g; let i = $index) {
+        @let c = g.controls;
+        @if (isOpen(i, g)) {
+          <section
+            class="flex flex-col gap-5 rounded-[16px] border-[1.5px] border-primary bg-white p-4 shadow-[0_0_0_4px_rgba(76,154,255,0.12)] sm:p-5"
+            [formGroup]="g" [attr.aria-label]="'Employer ' + (i + 1)"
+          >
+            <div class="flex items-center gap-3">
+              <span class="flex size-9 items-center justify-center rounded-lg bg-[#e3fcef] text-[#00875a]">
+                <ng-icon name="lucideBuilding2" class="size-[18px]" />
+              </span>
+              <h3 class="flex-1 text-[15px] font-bold text-navy">
+                Employer {{ i + 1 }}
+                @if (c.current.value) {
+                  <span class="ms-1.5 rounded-full bg-accent px-2 py-0.5 align-middle text-[10px] font-bold tracking-wider text-primary">CURRENT</span>
+                }
+              </h3>
+              @if (entries.length > 1) {
+                <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+                  [attr.aria-label]="'Remove employer ' + (i + 1)" (click)="remove(i)">
+                  <ng-icon name="lucideTrash2" class="size-[18px]" />
+                </button>
+              }
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="flex flex-col gap-1.5">
+                <label [for]="id(i, 'company')" class="text-sm font-semibold text-body">Company name <span aria-hidden="true">*</span></label>
+                <input z-input [id]="id(i, 'company')" formControlName="company_name" autocomplete="organization" class="h-11 bg-white text-[15px]"
+                  [attr.aria-invalid]="inv(c.company_name)" [attr.aria-describedby]="id(i, 'company-error')" />
+                @if (bad(c.company_name)) { <p [id]="id(i, 'company-error')" class="text-[13px] text-[#bf2600]">Enter the company name.</p> }
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label [for]="id(i, 'code')" class="flex items-baseline justify-between text-sm font-semibold text-body"
+                  >Employee ID <span class="text-xs font-medium text-muted-foreground">Optional</span></label>
+                <input z-input [id]="id(i, 'code')" formControlName="employee_code" class="h-11 bg-white text-[15px]" />
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label [for]="id(i, 'desig')" class="text-sm font-semibold text-body">Designation <span aria-hidden="true">*</span></label>
+                <input z-input [id]="id(i, 'desig')" formControlName="designation" autocomplete="organization-title" class="h-11 bg-white text-[15px]"
+                  [attr.aria-invalid]="inv(c.designation)" [attr.aria-describedby]="id(i, 'desig-error')" />
+                @if (bad(c.designation)) { <p [id]="id(i, 'desig-error')" class="text-[13px] text-[#bf2600]">Enter your last designation there.</p> }
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label [for]="id(i, 'type')" class="text-sm font-semibold text-body">Employment type <span aria-hidden="true">*</span></label>
+                <select [id]="id(i, 'type')" formControlName="employment_type" [class]="selectClass">
+                  @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+                </select>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label [for]="id(i, 'join')" class="text-sm font-semibold text-body">Joining date <span aria-hidden="true">*</span></label>
+                <input z-input type="date" [id]="id(i, 'join')" [max]="today" formControlName="joining_date" class="h-11 bg-white text-[15px]"
+                  [attr.aria-invalid]="inv(c.joining_date)" [attr.aria-describedby]="id(i, 'join-error')" />
+                @if (bad(c.joining_date)) { <p [id]="id(i, 'join-error')" class="text-[13px] text-[#bf2600]">Enter your joining date.</p> }
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label [for]="id(i, 'last')" class="text-sm font-semibold text-body">Last working day <span aria-hidden="true">*</span></label>
+                <input z-input type="date" [id]="id(i, 'last')" [max]="today" formControlName="last_date" class="h-11 bg-white text-[15px]"
+                  [attr.aria-invalid]="inv(c.last_date)" [attr.aria-describedby]="id(i, 'last-error')" />
+                <label class="flex min-h-6 cursor-pointer items-center gap-2 text-sm text-body">
+                  <input type="checkbox" formControlName="current" class="size-4 accent-primary" (change)="toggleCurrent(g)" />I still work here
+                </label>
+                @if (bad(c.last_date)) {
+                  <p [id]="id(i, 'last-error')" class="text-[13px] text-[#bf2600]">
+                    {{ has(c.last_date, 'beforeJoining') ? 'Your last day can’t be before your joining date.' : 'Enter your last working day, or tick “I still work here”.' }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-4 border-t border-border pt-5">
+              <p class="text-sm font-bold text-navy">HR contact <span class="font-normal text-muted-foreground">· optional, to confirm your employment</span></p>
+              <div class="grid gap-4 sm:grid-cols-3">
+                <div class="flex flex-col gap-1.5">
+                  <label [for]="id(i, 'hrn')" class="text-sm font-semibold text-body">Name</label>
+                  <input z-input [id]="id(i, 'hrn')" formControlName="hr_name" placeholder="Full name" class="h-11 bg-white text-[15px]" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label [for]="id(i, 'hre')" class="text-sm font-semibold text-body">Work email</label>
+                  <input z-input type="email" [id]="id(i, 'hre')" formControlName="hr_email" placeholder="hr@company.com" class="h-11 bg-white text-[15px]"
+                    [attr.aria-invalid]="inv(c.hr_email)" [attr.aria-describedby]="id(i, 'hre-error')" />
+                  @if (bad(c.hr_email)) { <p [id]="id(i, 'hre-error')" class="text-[13px] text-[#bf2600]">Enter a valid email.</p> }
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label [for]="id(i, 'hrp')" class="text-sm font-semibold text-body">Phone</label>
+                  <input z-input type="tel" inputmode="numeric" maxlength="10" [id]="id(i, 'hrp')" formControlName="hr_number" placeholder="10-digit mobile"
+                    class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.hr_number)" [attr.aria-describedby]="id(i, 'hrp-error')" />
+                  @if (bad(c.hr_number)) { <p [id]="id(i, 'hrp-error')" class="text-[13px] text-[#bf2600]">Enter a 10-digit number.</p> }
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-4 border-t border-border pt-5">
+              <p class="text-sm font-bold text-navy">Documents</p>
+              <div class="grid gap-4 md:grid-cols-2">
+                <div class="flex flex-col gap-1.5">
+                  <span class="text-sm font-semibold text-body">Appointment or offer letter <span aria-hidden="true">*</span></span>
+                  <app-file-upload formControlName="appointment_letter_file" [inputId]="id(i, 'appt')" label="Appointment letter"
+                    [describedBy]="id(i, 'appt-error')" [invalid]="bad(c.appointment_letter_file)" />
+                  @if (bad(c.appointment_letter_file)) { <p [id]="id(i, 'appt-error')" class="text-[13px] text-[#bf2600]">Add your appointment or offer letter.</p> }
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <span class="flex items-baseline justify-between text-sm font-semibold text-body"
+                    >Relieving letter <span class="text-xs font-medium text-muted-foreground">{{ c.current.value ? 'Not needed' : 'Optional' }}</span></span>
+                  <app-file-upload formControlName="resignation_letter_file" [inputId]="id(i, 'relv')" label="Relieving letter" />
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <span class="flex items-baseline justify-between text-sm font-semibold text-body"
+                  >Last 3 payslips <span class="text-xs font-medium text-muted-foreground">Optional · up to 6 files</span></span>
+                <app-file-upload formControlName="payslips" [inputId]="id(i, 'pay')" label="Payslips" multiple
+                  hint="Add several at once. PDF, JPG or PNG, up to 10 MB each." />
+              </div>
+            </div>
+          </section>
+        } @else {
+          <div class="flex items-center gap-3 rounded-[16px] border border-border bg-white p-4">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#e3fcef] text-[#00875a]">
+              <ng-icon name="lucideBuilding2" class="size-[18px]" />
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate text-sm font-bold text-navy">{{ title(g) }}</span>
+              <span class="truncate text-xs text-muted-foreground">{{ sub(g) }}</span>
+            </span>
+            @if (g.valid) {
+              <span class="hidden h-6 items-center gap-1 rounded-full bg-[#e3fcef] px-2 text-[11px] font-semibold text-[#006644] sm:inline-flex">
+                <ng-icon name="lucideCheck" class="size-3" />Complete
+              </span>
+            }
+            <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground"
+              [attr.aria-label]="'Edit ' + title(g)" (click)="open.set(i)">
+              <ng-icon name="lucidePencil" class="size-4" />
+            </button>
+            <button type="button" z-button zType="ghost" zSize="icon" class="size-10 text-muted-foreground hover:text-[#bf2600]"
+              [attr.aria-label]="'Remove ' + title(g)" (click)="remove(i)">
+              <ng-icon name="lucideTrash2" class="size-4" />
+            </button>
+          </div>
+        }
+      }
+      @if (entries.length < 8) {
+        <button type="button"
+          class="flex h-12 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#a5adba] text-sm font-semibold text-primary hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          (click)="add()">
+          <ng-icon name="lucidePlus" class="size-4" />Add another employer
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="flex items-start gap-2.5 rounded-xl border border-[#cce0ff] bg-[#f0f6ff] px-4 py-3">
+      <ng-icon name="lucideInfo" class="mt-0.5 size-[18px] shrink-0 text-primary" />
+      <p class="text-sm text-body">That’s fine. We’ll tell {{ store.invite()?.company?.name }} you’re a fresher, and skip this check.</p>
+    </div>
+  }
+</div>

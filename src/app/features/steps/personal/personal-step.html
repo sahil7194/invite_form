@@ -1,0 +1,119 @@
+<div class="flex flex-col gap-8" [formGroup]="f">
+  <div class="flex items-start gap-2.5 rounded-xl border border-[#cce0ff] bg-[#f0f6ff] px-4 py-3">
+    <ng-icon name="lucideInfo" class="mt-0.5 size-[18px] shrink-0 text-primary" />
+    <p class="text-sm text-body">
+      <b class="text-navy">We filled in what {{ store.invite()?.company?.name }} shared.</b> Check each field and fix anything that’s wrong.
+    </p>
+  </div>
+
+  <section class="flex flex-col gap-5" aria-labelledby="basic-h">
+    <h2 id="basic-h" class="text-[15px] font-bold text-navy">Basic information</h2>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="first_name" class="text-sm font-semibold text-body">First name <span aria-hidden="true">*</span></label>
+        <input z-input id="first_name" formControlName="first_name" autocomplete="given-name" class="h-11 bg-white text-[15px]"
+          [attr.aria-invalid]="inv(c.first_name)" aria-describedby="first_name-error" />
+        @if (bad(c.first_name)) { <p id="first_name-error" class="text-[13px] text-[#bf2600]">Enter your first name.</p> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="last_name" class="text-sm font-semibold text-body">Last name <span aria-hidden="true">*</span></label>
+        <input z-input id="last_name" formControlName="last_name" autocomplete="family-name" class="h-11 bg-white text-[15px]"
+          [attr.aria-invalid]="inv(c.last_name)" aria-describedby="last_name-error" />
+        @if (bad(c.last_name)) { <p id="last_name-error" class="text-[13px] text-[#bf2600]">Enter your last name.</p> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="father_name" class="text-sm font-semibold text-body">Father’s name <span aria-hidden="true">*</span></label>
+        <input z-input id="father_name" formControlName="father_name" class="h-11 bg-white text-[15px]"
+          [attr.aria-invalid]="inv(c.father_name)" aria-describedby="father_name-error" />
+        @if (bad(c.father_name)) { <p id="father_name-error" class="text-[13px] text-[#bf2600]">Enter your father’s full name.</p> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="date_of_birth" class="text-sm font-semibold text-body">Date of birth <span aria-hidden="true">*</span></label>
+        <input z-input id="date_of_birth" type="date" formControlName="date_of_birth" autocomplete="bday" [max]="today"
+          class="h-11 bg-white text-[15px]" [attr.aria-invalid]="inv(c.date_of_birth)" aria-describedby="dob-error" />
+        @if (bad(c.date_of_birth)) { <p id="dob-error" class="text-[13px] text-[#bf2600]">Enter your date of birth.</p> }
+      </div>
+    </div>
+
+    <fieldset class="flex flex-col gap-2" [attr.aria-invalid]="inv(c.gender)" aria-describedby="gender-error">
+      <legend class="mb-1.5 text-sm font-semibold text-body">Gender <span aria-hidden="true">*</span></legend>
+      <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        @for (g of genders; track g.value) {
+          <label
+            class="flex h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-sm font-medium text-navy transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            [class]="c.gender.value === g.value ? 'border-[1.5px] border-primary bg-accent' : 'border-input bg-white hover:bg-muted'"
+          >
+            <input type="radio" formControlName="gender" [value]="g.value" class="size-4 accent-primary" />{{ g.label }}
+          </label>
+        }
+      </div>
+      @if (bad(c.gender)) { <p id="gender-error" class="text-[13px] text-[#bf2600]">Choose an option.</p> }
+    </fieldset>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="marital_status" class="flex items-baseline justify-between text-sm font-semibold text-body"
+          >Marital status <span class="text-xs font-medium text-muted-foreground">Optional</span></label
+        >
+        <select id="marital_status" formControlName="marital_status" [class]="selectClass">
+          <option value="">Choose</option>
+          <option value="single">Single</option>
+          <option value="married">Married</option>
+          <option value="divorced">Divorced</option>
+          <option value="widowed">Widowed</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="nationality" class="text-sm font-semibold text-body">Nationality <span aria-hidden="true">*</span></label>
+        <input z-input id="nationality" formControlName="nationality" class="h-11 bg-white text-[15px]"
+          [attr.aria-invalid]="inv(c.nationality)" aria-describedby="nationality-error" />
+        @if (bad(c.nationality)) { <p id="nationality-error" class="text-[13px] text-[#bf2600]">Enter your nationality.</p> }
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-5 border-t border-border pt-7" aria-labelledby="contact-h">
+    <h2 id="contact-h" class="text-[15px] font-bold text-navy">Contact</h2>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="email" class="text-sm font-semibold text-body">Email</label>
+        <div class="relative">
+          <ng-icon name="lucideMail" class="pointer-events-none absolute top-3.5 left-3.5 size-4 text-muted-foreground" />
+          <input z-input id="email" type="email" formControlName="email" class="h-11 ps-10 pe-10 text-[15px]" aria-describedby="email-hint" />
+          <ng-icon name="lucideLock" class="pointer-events-none absolute top-3.5 right-3.5 size-4 text-muted-foreground" />
+        </div>
+        <p id="email-hint" class="text-xs text-muted-foreground">The invite was sent here. Ask HR if it needs to change.</p>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="mobile" class="text-sm font-semibold text-body">Mobile <span aria-hidden="true">*</span></label>
+        <div class="relative">
+          <span class="pointer-events-none absolute top-0 left-0 flex h-11 items-center border-e border-input ps-3.5 pe-3 text-[15px] text-muted-foreground">+91</span>
+          <input z-input id="mobile" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" formControlName="mobile"
+            class="h-11 bg-white ps-16 text-[15px]" [attr.aria-invalid]="inv(c.mobile)" aria-describedby="mobile-error" />
+        </div>
+        @if (bad(c.mobile)) {
+          <p id="mobile-error" class="text-[13px] text-[#bf2600]">
+            {{ has(c.mobile, 'required') ? 'Enter your mobile number.' : 'Enter a 10-digit Indian mobile number, without +91.' }}
+          </p>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4 border-t border-border pt-7" aria-labelledby="photo-h">
+    <div class="flex flex-col gap-1">
+      <h2 id="photo-h" class="text-[15px] font-bold text-navy">Photo <span aria-hidden="true">*</span></h2>
+      <p class="text-sm text-muted-foreground">A recent passport-style photo, face clearly visible.</p>
+    </div>
+    <app-file-upload
+      formControlName="photo"
+      inputId="photo"
+      label="Upload your photo"
+      hint="JPG or PNG, plain background. On a phone you can take one now."
+      camera
+      describedBy="photo-error"
+      [invalid]="bad(c.photo)"
+    />
+    @if (bad(c.photo)) { <p id="photo-error" class="text-[13px] text-[#bf2600]">Add a photo of yourself.</p> }
+  </section>
+</div>
