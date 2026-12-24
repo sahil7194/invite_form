@@ -13,8 +13,10 @@ npm start            # http://localhost:4200
 
 The form talks to the backend's public candidate API, `/api/public/invites/{token}/…`
 (see `docs/candidate-api-contract.md`). The API base URL is in `src/environments/`:
-`env.ts` (local, `http://localhost:8080/api`), `env-stg.ts` and `env-prod.ts`
-(`npm run start:stg`, `ng build --configuration production`).
+`env.ts` (local, `http://localhost:8080/api`), `env-stg.ts` and `env-prod.ts`.
+`npm run build` (what Railpack runs) builds with the staging settings into
+`dist/invite_form/browser`; `npm run build:prod` uses `env-prod.ts`, which still has a
+placeholder address.
 
 To try it locally, run the backend, then create an invite from the console
 (`POST /api/candidate-invites/send`); its `form_url` opens the form. Point the backend's
